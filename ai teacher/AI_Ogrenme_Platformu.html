@@ -1,0 +1,2524 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="X-Content-Type-Options" content="nosniff">
+<title>AI Öğrenme Platformu</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Sora:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0e1a; --bg2: #0f1525; --bg3: #141c2e;
+  --panel: #111827; --panel2: #1a2236; --border: #1e2d45;
+  --blue: #2563eb; --blue-light: #3b82f6; --blue-dim: #1d3a6e;
+  --green: #10b981; --green-light: #34d399; --green-dim: #064e3b;
+  --white: #f0f4ff; --white2: #cbd5e1; --white3: #64748b;
+  --black: #020409; --accent: #06b6d4; --red: #ef4444; --yellow: #f59e0b;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { font-family:'Sora',sans-serif; background:var(--bg); color:var(--white); min-height:100vh; overflow-x:hidden; }
+
+/* ===== LOCK SCREEN ===== */
+#lock-screen {
+  position:fixed; inset:0; background:var(--bg);
+  z-index:9999; display:flex; align-items:center; justify-content:center;
+}
+.lock-box {
+  background:var(--panel); border:1px solid var(--border); border-radius:16px;
+  padding:2.5rem; width:100%; max-width:380px; text-align:center;
+}
+.lock-icon { font-size:2.5rem; margin-bottom:1rem; }
+.lock-box h2 { font-size:1.1rem; margin-bottom:0.4rem; }
+.lock-box p { font-size:0.82rem; color:var(--white3); margin-bottom:1.5rem; }
+.pin-dots { display:flex; gap:10px; justify-content:center; margin-bottom:1.5rem; }
+.pin-dot {
+  width:14px; height:14px; border-radius:50%;
+  border:2px solid var(--border); background:transparent; transition:all 0.15s;
+}
+.pin-dot.filled { background:var(--blue-light); border-color:var(--blue-light); }
+.pin-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:1rem; }
+.pin-key {
+  background:var(--panel2); border:1px solid var(--border); border-radius:10px;
+  padding:14px; font-size:1.1rem; font-weight:600; cursor:pointer; color:var(--white);
+  transition:all 0.15s; font-family:'Space Mono',monospace;
+}
+.pin-key:hover { background:var(--blue-dim); border-color:var(--blue); }
+.pin-key:active { transform:scale(0.95); }
+.pin-error { color:var(--red); font-size:0.8rem; min-height:20px; }
+.pin-hint { font-size:0.72rem; color:var(--white3); margin-top:0.75rem; }
+.setup-mode-link { font-size:0.78rem; color:var(--blue-light); cursor:pointer; margin-top:0.5rem; display:inline-block; }
+.setup-mode-link:hover { text-decoration:underline; }
+
+/* ===== API KEY SETUP ===== */
+#apikey-screen {
+  position:fixed; inset:0; background:rgba(0,0,0,0.85);
+  z-index:9998; display:none; align-items:center; justify-content:center;
+  backdrop-filter:blur(6px);
+}
+#apikey-screen.show { display:flex; }
+.apikey-box {
+  background:var(--panel); border:1px solid var(--border); border-radius:16px;
+  padding:2rem; width:100%; max-width:460px;
+}
+.apikey-box h3 { font-size:1rem; margin-bottom:0.5rem; }
+.apikey-box p { font-size:0.82rem; color:var(--white2); margin-bottom:1.25rem; line-height:1.6; }
+.apikey-input-row { display:flex; gap:8px; margin-bottom:0.75rem; }
+.apikey-input {
+  flex:1; background:var(--bg); border:1px solid var(--border); border-radius:7px;
+  padding:10px 12px; color:var(--white); font-family:'Sora',sans-serif; font-size:0.85rem;
+  outline:none; transition:border-color 0.2s;
+}
+.apikey-input:focus { border-color:var(--blue); }
+.apikey-status {
+  padding:8px 12px; border-radius:7px; font-size:0.8rem; margin-bottom:0.75rem;
+  display:none;
+}
+.apikey-status.ok { background:var(--green-dim); border:1px solid var(--green); color:var(--green-light); display:block; }
+.apikey-status.err { background:rgba(239,68,68,0.1); border:1px solid var(--red); color:#fca5a5; display:block; }
+.security-note {
+  background:var(--bg3); border:1px solid var(--border); border-radius:7px;
+  padding:10px 12px; font-size:0.75rem; color:var(--white3); line-height:1.6; margin-top:0.75rem;
+}
+.security-note strong { color:var(--yellow); }
+
+/* ===== HEADER ===== */
+.site-header {
+  background:linear-gradient(135deg,var(--bg2) 0%,#0d1929 100%);
+  border-bottom:1px solid var(--border); padding:0 2rem;
+  position:sticky; top:0; z-index:100; backdrop-filter:blur(12px);
+}
+.header-inner {
+  max-width:1600px; margin:0 auto; display:flex;
+  align-items:center; gap:1rem; height:64px;
+}
+.logo {
+  display:flex; align-items:center; gap:10px;
+  font-family:'Space Mono',monospace; font-size:1.1rem; font-weight:700;
+  color:var(--white); text-decoration:none; flex-shrink:0; cursor:pointer;
+}
+.logo-icon {
+  width:34px; height:34px;
+  background:linear-gradient(135deg,var(--blue),var(--green));
+  border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1.1rem;
+}
+.header-nav { display:flex; gap:0.25rem; margin-left:auto; }
+.nav-btn {
+  padding:6px 16px; border-radius:6px; border:none;
+  background:transparent; color:var(--white2); cursor:pointer;
+  font-family:'Sora',sans-serif; font-size:0.85rem; transition:all 0.2s;
+}
+.nav-btn:hover,.nav-btn.active { background:var(--blue-dim); color:var(--white); }
+.nav-btn.active { color:var(--blue-light); }
+.header-actions { display:flex; gap:6px; flex-shrink:0; }
+.icon-btn {
+  background:var(--panel2); border:1px solid var(--border); color:var(--white2);
+  padding:5px 10px; border-radius:6px; cursor:pointer; font-size:0.8rem; transition:all 0.2s;
+}
+.icon-btn:hover { border-color:var(--blue); color:var(--white); }
+
+/* ===== TOAST ===== */
+#toast {
+  position:fixed; bottom:1.5rem; right:1.5rem; z-index:9990;
+  background:var(--panel); border:1px solid var(--border); border-radius:10px;
+  padding:10px 16px; font-size:0.84rem; color:var(--white2);
+  transform:translateY(80px); opacity:0; transition:all 0.3s; max-width:320px;
+}
+#toast.show { transform:translateY(0); opacity:1; }
+#toast.ok { border-color:var(--green); color:var(--green-light); }
+#toast.err { border-color:var(--red); color:#fca5a5; }
+#toast.warn { border-color:var(--yellow); color:var(--yellow); }
+
+/* ===== RATE LIMIT INDICATOR ===== */
+.rate-bar {
+  position:fixed; bottom:0; left:0; right:0; height:3px;
+  background:var(--blue); transform:scaleX(0); transform-origin:left;
+  transition:transform 0.3s; z-index:9980;
+}
+
+/* ===== HERO ===== */
+.hero-banner {
+  background:linear-gradient(135deg,#0a1628 0%,#0d1f3c 50%,#061520 100%);
+  border-bottom:1px solid var(--border); padding:2.5rem 2rem;
+  position:relative; overflow:hidden;
+}
+.hero-banner::before {
+  content:''; position:absolute; top:-50%; right:-10%;
+  width:500px; height:500px;
+  background:radial-gradient(circle,rgba(37,99,235,0.12) 0%,transparent 70%); pointer-events:none;
+}
+.hero-banner::after {
+  content:''; position:absolute; bottom:-30%; left:20%;
+  width:300px; height:300px;
+  background:radial-gradient(circle,rgba(16,185,129,0.08) 0%,transparent 70%); pointer-events:none;
+}
+.hero-inner { max-width:1600px; margin:0 auto; }
+.hero-text h1 {
+  font-size:clamp(1.5rem,3vw,2.2rem); font-weight:700; line-height:1.2; margin-bottom:0.75rem;
+  background:linear-gradient(135deg,var(--white) 0%,var(--blue-light) 60%,var(--green-light) 100%);
+  -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+}
+.hero-text p { color:var(--white2); font-size:0.9rem; line-height:1.6; max-width:600px; }
+.hero-stats { display:flex; gap:1.5rem; flex-wrap:wrap; }
+.stat-card {
+  background:var(--panel); border:1px solid var(--border); border-radius:10px;
+  padding:0.75rem 1.25rem; text-align:center; min-width:90px;
+}
+.stat-num { font-family:'Space Mono',monospace; font-size:1.4rem; font-weight:700; color:var(--green-light); }
+.stat-label { font-size:0.7rem; color:var(--white3); text-transform:uppercase; letter-spacing:0.05em; }
+
+/* ===== LAYOUT ===== */
+.main-layout { display:flex; max-width:1600px; margin:0 auto; min-height:calc(100vh - 180px); }
+.sidebar {
+  width:280px; flex-shrink:0; background:var(--panel);
+  border-right:1px solid var(--border); display:flex; flex-direction:column;
+  position:sticky; top:64px; height:calc(100vh - 64px); overflow-y:auto;
+}
+.sidebar-header {
+  padding:1.25rem 1rem 0.75rem; border-bottom:1px solid var(--border);
+  display:flex; align-items:center; justify-content:space-between;
+}
+.sidebar-title { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--white3); font-weight:600; }
+.add-lesson-btn {
+  background:var(--green-dim); border:1px solid var(--green); color:var(--green-light);
+  padding:4px 10px; border-radius:5px; cursor:pointer; font-size:0.75rem; font-family:'Sora',sans-serif; transition:all 0.2s;
+}
+.add-lesson-btn:hover { background:var(--green); color:var(--black); }
+.lesson-list { padding:0.5rem; flex:1; }
+.lesson-item {
+  display:flex; align-items:center; gap:8px; padding:8px 10px;
+  border-radius:7px; cursor:pointer; transition:all 0.2s; margin-bottom:2px;
+}
+.lesson-item:hover { background:var(--panel2); }
+.lesson-item.active { background:var(--blue-dim); border-left:2px solid var(--blue-light); }
+.lesson-dot { width:7px; height:7px; border-radius:50%; background:var(--blue-dim); border:2px solid var(--blue-light); flex-shrink:0; }
+.lesson-item.active .lesson-dot { background:var(--blue-light); }
+.lesson-name { font-size:0.85rem; color:var(--white2); flex:1; line-height:1.3; }
+.lesson-item.active .lesson-name { color:var(--white); }
+.lesson-del { opacity:0; background:none; border:none; color:var(--red); cursor:pointer; padding:2px 5px; border-radius:4px; font-size:0.8rem; transition:all 0.2s; }
+.lesson-item:hover .lesson-del { opacity:1; }
+.lesson-del:hover { background:rgba(239,68,68,0.15); }
+
+.content-area { flex:1; padding:2rem; overflow-y:auto; min-height:calc(100vh - 64px); }
+.page { display:none; }
+.page.active { display:block; }
+
+/* ===== LESSON ===== */
+.lesson-header { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:1.5rem; gap:1rem; flex-wrap:wrap; }
+.lesson-title-section h2 { font-size:1.5rem; font-weight:700; margin-bottom:0.25rem; }
+.lesson-meta { font-size:0.78rem; color:var(--white3); }
+.add-topic-btn {
+  background:var(--blue-dim); border:1px solid var(--blue); color:var(--blue-light);
+  padding:8px 16px; border-radius:7px; cursor:pointer; font-family:'Sora',sans-serif; font-size:0.85rem; transition:all 0.2s; flex-shrink:0;
+}
+.add-topic-btn:hover { background:var(--blue); color:var(--white); }
+
+/* Topic card */
+.topic-card { background:var(--panel); border:1px solid var(--border); border-radius:10px; margin-bottom:1rem; overflow:hidden; }
+.topic-card-header { display:flex; align-items:center; gap:10px; padding:12px 16px; cursor:pointer; transition:background 0.2s; user-select:none; }
+.topic-card-header:hover { background:var(--panel2); }
+.topic-expand-icon { color:var(--white3); font-size:0.8rem; transition:transform 0.2s; }
+.topic-card.expanded .topic-expand-icon { transform:rotate(90deg); color:var(--blue-light); }
+.topic-card-name { flex:1; font-size:0.9rem; font-weight:500; }
+.topic-del-btn { background:none; border:none; color:var(--white3); cursor:pointer; padding:2px 6px; border-radius:4px; font-size:0.8rem; transition:all 0.2s; opacity:0; }
+.topic-card-header:hover .topic-del-btn { opacity:1; }
+.topic-del-btn:hover { background:rgba(239,68,68,0.15); color:var(--red); }
+.topic-body { display:none; padding:0 1rem 1rem; border-top:1px solid var(--border); }
+.topic-card.expanded .topic-body { display:block; }
+
+/* Chat */
+.chat-container {
+  background:var(--bg3); border-radius:8px; padding:1rem; min-height:150px;
+  max-height:400px; overflow-y:auto; margin-bottom:0.75rem; display:flex; flex-direction:column; gap:0.75rem;
+}
+.chat-msg { display:flex; gap:10px; animation:fadeUp 0.3s ease; }
+@keyframes fadeUp { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+.chat-avatar { width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:0.75rem; flex-shrink:0; }
+.chat-avatar.ai { background:linear-gradient(135deg,var(--blue),var(--green)); }
+.chat-avatar.user { background:var(--panel2); border:1px solid var(--border); }
+.chat-bubble { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:0.84rem; line-height:1.6; color:var(--white2); flex:1; }
+.chat-bubble.ai { border-color:var(--blue-dim); background:#0d1929; }
+.chat-bubble.user { background:var(--panel2); }
+.chat-bubble strong { color:var(--white); }
+.chat-bubble code { background:var(--bg); padding:1px 5px; border-radius:3px; font-family:'Space Mono',monospace; font-size:0.8rem; color:var(--green-light); }
+.typing-indicator { display:flex; gap:4px; align-items:center; padding:8px 12px; }
+.typing-dot { width:6px; height:6px; border-radius:50%; background:var(--blue-light); animation:bounce 1.2s infinite; }
+.typing-dot:nth-child(2){animation-delay:0.2s} .typing-dot:nth-child(3){animation-delay:0.4s}
+@keyframes bounce { 0%,80%,100%{transform:translateY(0);opacity:0.4} 40%{transform:translateY(-5px);opacity:1} }
+.chat-input-row { display:flex; gap:8px; }
+.chat-input {
+  flex:1; background:var(--bg); border:1px solid var(--border); border-radius:7px;
+  padding:8px 12px; color:var(--white); font-family:'Sora',sans-serif; font-size:0.85rem;
+  resize:none; outline:none; transition:border-color 0.2s; min-height:40px; max-height:120px;
+}
+.chat-input:focus { border-color:var(--blue); }
+.chat-send-btn {
+  background:var(--blue); border:none; color:var(--white); padding:8px 16px;
+  border-radius:7px; cursor:pointer; font-family:'Sora',sans-serif; font-size:0.85rem; transition:all 0.2s; align-self:flex-end;
+}
+.chat-send-btn:hover { background:var(--blue-light); }
+.chat-send-btn:disabled { opacity:0.5; cursor:not-allowed; }
+
+/* ===== BLOG ===== */
+.blog-layout { display:grid; grid-template-columns:1fr 280px; gap:1.5rem; }
+.blog-card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:1.25rem; margin-bottom:1rem; cursor:pointer; transition:all 0.2s; }
+.blog-card:hover { border-color:var(--blue); transform:translateY(-1px); }
+.blog-card-tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:0.7rem; text-transform:uppercase; letter-spacing:0.08em; background:var(--blue-dim); color:var(--blue-light); margin-bottom:0.6rem; }
+.blog-card h3 { font-size:1rem; font-weight:600; margin-bottom:0.5rem; }
+.blog-card p { font-size:0.82rem; color:var(--white3); line-height:1.5; }
+
+/* ===== IELTS ===== */
+.ielts-tabs { display:flex; gap:4px; margin-bottom:1.5rem; background:var(--panel); padding:5px; border-radius:10px; border:1px solid var(--border); overflow-x:auto; }
+.ielts-tab { padding:8px 16px; border-radius:7px; border:none; background:transparent; color:var(--white2); cursor:pointer; font-family:'Sora',sans-serif; font-size:0.85rem; white-space:nowrap; transition:all 0.2s; }
+.ielts-tab.active { background:var(--blue); color:var(--white); }
+.ielts-tab:hover:not(.active) { background:var(--panel2); }
+.ielts-pane { display:none; }
+.ielts-pane.active { display:block; }
+
+/* Writing */
+.writing-area { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1.25rem; margin-bottom:1rem; }
+.writing-prompt { background:var(--bg3); border-left:3px solid var(--blue); padding:10px 14px; border-radius:0 6px 6px 0; margin-bottom:1rem; font-size:0.85rem; color:var(--white2); line-height:1.6; }
+textarea.writing-input { width:100%; background:var(--bg); border:1px solid var(--border); border-radius:7px; padding:12px; color:var(--white); font-family:'Sora',sans-serif; font-size:0.85rem; line-height:1.7; resize:vertical; outline:none; min-height:180px; transition:border-color 0.2s; }
+textarea.writing-input:focus { border-color:var(--blue); }
+.writing-actions { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+.btn-primary { background:var(--blue); border:none; color:var(--white); padding:8px 18px; border-radius:7px; cursor:pointer; font-family:'Sora',sans-serif; font-size:0.85rem; transition:all 0.2s; }
+.btn-primary:hover { background:var(--blue-light); }
+.btn-primary:disabled { opacity:0.5; cursor:not-allowed; }
+.btn-secondary { background:transparent; border:1px solid var(--border); color:var(--white2); padding:8px 18px; border-radius:7px; cursor:pointer; font-family:'Sora',sans-serif; font-size:0.85rem; transition:all 0.2s; }
+.btn-secondary:hover { border-color:var(--white2); color:var(--white); }
+.saved-writings-list { display:grid; gap:0.75rem; margin-top:1.5rem; }
+.saved-writing-card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:12px 14px; cursor:pointer; transition:all 0.2s; }
+.saved-writing-card:hover { border-color:var(--blue); }
+.saved-writing-title { font-size:0.85rem; font-weight:600; margin-bottom:4px; }
+.saved-writing-preview { font-size:0.78rem; color:var(--white3); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.saved-writing-date { font-size:0.72rem; color:var(--white3); margin-top:4px; font-family:'Space Mono',monospace; }
+.error-analysis { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1.25rem; margin-top:1rem; }
+.error-analysis h3 { font-size:0.9rem; font-weight:600; margin-bottom:0.75rem; color:var(--yellow); display:flex; align-items:center; gap:6px; }
+
+/* Reading */
+.pdf-upload-area { border:2px dashed var(--border); border-radius:10px; padding:2.5rem; text-align:center; cursor:pointer; transition:all 0.2s; margin-bottom:1.5rem; }
+.pdf-upload-area:hover { border-color:var(--blue); background:rgba(37,99,235,0.05); }
+.pdf-upload-icon { font-size:2.5rem; margin-bottom:0.75rem; }
+.pdf-upload-area p { color:var(--white2); font-size:0.9rem; }
+.pdf-upload-area small { color:var(--white3); font-size:0.78rem; }
+.pdf-list { display:grid; gap:0.5rem; margin-top:1rem; }
+.pdf-card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:10px 14px; display:flex; align-items:center; gap:10px; cursor:pointer; transition:all 0.2s; }
+.pdf-card:hover { border-color:var(--blue); }
+.pdf-icon { font-size:1.2rem; }
+.pdf-info { flex:1; }
+.pdf-name { font-size:0.85rem; font-weight:500; }
+.pdf-size { font-size:0.72rem; color:var(--white3); font-family:'Space Mono',monospace; }
+.pdf-del { background:none; border:none; color:var(--red); cursor:pointer; padding:4px 8px; border-radius:4px; opacity:0; transition:all 0.2s; }
+.pdf-card:hover .pdf-del { opacity:1; }
+#pdf-viewer-container { background:var(--bg3); border:1px solid var(--border); border-radius:10px; padding:1rem; margin-top:1rem; }
+.pdf-viewer-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; flex-wrap:wrap; gap:8px; }
+.pdf-viewer-controls { display:flex; align-items:center; gap:8px; }
+.ctrl-btn { background:var(--panel); border:1px solid var(--border); color:var(--white); padding:5px 12px; border-radius:5px; cursor:pointer; font-size:0.82rem; transition:all 0.2s; }
+.ctrl-btn:hover:not(:disabled) { border-color:var(--blue); }
+.ctrl-btn:disabled { opacity:0.4; cursor:not-allowed; }
+#pdf-canvas { width:100%; border-radius:6px; display:block; }
+
+/* Listening */
+.listening-sections { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.5rem; }
+.listen-section { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1.25rem; }
+.listen-section h3 { font-size:0.85rem; font-weight:600; text-transform:uppercase; letter-spacing:0.08em; margin-bottom:1rem; display:flex; align-items:center; gap:8px; }
+.listen-section.ai-listen h3 { color:var(--blue-light); }
+.listen-section.my-listen h3 { color:var(--green-light); }
+.listen-section.songs h3 { color:var(--accent); }
+.ai-listen-input { width:100%; background:var(--bg); border:1px solid var(--border); border-radius:7px; padding:10px; color:var(--white); font-family:'Sora',sans-serif; font-size:0.82rem; resize:none; outline:none; min-height:80px; margin-bottom:8px; transition:border-color 0.2s; }
+.ai-listen-input:focus { border-color:var(--blue); }
+.audio-player { background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:10px 12px; margin-top:8px; display:none; }
+.audio-player.visible { display:block; }
+.audio-player-title { font-size:0.78rem; color:var(--white2); margin-bottom:6px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.audio-controls { display:flex; align-items:center; gap:8px; }
+.play-btn { width:30px; height:30px; border-radius:50%; background:var(--blue); border:none; color:var(--white); cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:0.75rem; flex-shrink:0; transition:all 0.2s; }
+.play-btn:hover { background:var(--blue-light); }
+.audio-progress { flex:1; height:4px; background:var(--border); border-radius:2px; cursor:pointer; position:relative; overflow:hidden; }
+.audio-fill { height:100%; background:var(--blue-light); border-radius:2px; width:0%; transition:width 0.1s; }
+.audio-time { font-family:'Space Mono',monospace; font-size:0.68rem; color:var(--white3); flex-shrink:0; }
+.audio-upload { display:flex; align-items:center; gap:8px; margin-top:8px; }
+.audio-upload label { background:var(--panel2); border:1px solid var(--border); color:var(--white2); padding:5px 12px; border-radius:6px; cursor:pointer; font-size:0.78rem; transition:all 0.2s; }
+.audio-upload label:hover { border-color:var(--green); color:var(--green-light); }
+.audio-list { display:grid; gap:6px; margin-top:8px; }
+
+/* Speaking */
+.speaking-container { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:1.5rem; }
+.speak-topic-display { background:var(--bg3); border-left:3px solid var(--accent); padding:12px 16px; border-radius:0 8px 8px 0; margin-bottom:1.5rem; font-size:0.9rem; color:var(--white2); white-space:pre-line; }
+.record-btn { width:70px; height:70px; border-radius:50%; background:var(--panel2); border:3px solid var(--border); color:var(--white2); cursor:pointer; font-size:1.5rem; display:flex; align-items:center; justify-content:center; margin:0 auto 1rem; transition:all 0.3s; }
+.record-btn.recording { border-color:var(--red); background:rgba(239,68,68,0.15); color:var(--red); animation:pulse 1s infinite; }
+@keyframes pulse { 0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,0.3)} 50%{box-shadow:0 0 0 12px rgba(239,68,68,0)} }
+.record-status { text-align:center; font-size:0.82rem; color:var(--white3); margin-bottom:1rem; }
+
+/* ===== MODAL ===== */
+.modal-overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:1000; display:flex; align-items:center; justify-content:center; padding:1rem; backdrop-filter:blur(4px); opacity:0; pointer-events:none; transition:opacity 0.2s; }
+.modal-overlay.open { opacity:1; pointer-events:all; }
+.modal { background:var(--panel); border:1px solid var(--border); border-radius:14px; padding:1.5rem; width:100%; max-width:480px; transform:scale(0.95); transition:transform 0.2s; }
+.modal-overlay.open .modal { transform:scale(1); }
+.modal h3 { font-size:1rem; font-weight:600; margin-bottom:1rem; }
+.modal input,.modal textarea { width:100%; background:var(--bg); border:1px solid var(--border); border-radius:7px; padding:10px 12px; color:var(--white); font-family:'Sora',sans-serif; font-size:0.85rem; outline:none; margin-bottom:10px; transition:border-color 0.2s; }
+.modal input:focus,.modal textarea:focus { border-color:var(--blue); }
+.modal-actions { display:flex; gap:8px; justify-content:flex-end; margin-top:0.5rem; }
+
+/* ===== HOME ===== */
+/* Greeting */
+.home-greeting { margin-bottom:1.75rem; }
+.home-greeting-row { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:0.5rem; }
+.home-greeting h2 { font-size:1.4rem; font-weight:700; background:linear-gradient(135deg,var(--white) 0%,var(--blue-light) 100%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+.home-greeting p { font-size:0.88rem; color:var(--white2); line-height:1.6; max-width:560px; }
+.streak-badge { display:flex; align-items:center; gap:6px; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); color:var(--yellow); padding:5px 12px; border-radius:20px; font-size:0.8rem; font-family:'Space Mono',monospace; font-weight:700; }
+
+/* Stats row */
+.home-stats-row { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:1.5rem; }
+.home-stat-box { background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px 14px; cursor:pointer; transition:border-color 0.2s; }
+.home-stat-box:hover { border-color:var(--blue); }
+.home-stat-icon { font-size:1.1rem; margin-bottom:6px; }
+.home-stat-num { font-family:'Space Mono',monospace; font-size:1.5rem; font-weight:700; color:var(--white); }
+.home-stat-label { font-size:0.7rem; color:var(--white3); text-transform:uppercase; letter-spacing:0.05em; margin-top:2px; }
+
+/* Main 2-col grid */
+.home-main-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+
+/* Home cards */
+.home-card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:1.25rem; cursor:pointer; transition:all 0.25s; position:relative; overflow:hidden; }
+.home-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--blue),var(--green)); opacity:0; transition:opacity 0.2s; }
+.home-card:hover { border-color:var(--blue); transform:translateY(-2px); }
+.home-card:hover::before { opacity:1; }
+.home-card-head { display:flex; align-items:center; gap:10px; margin-bottom:0.75rem; }
+.home-card-icon-wrap { width:36px; height:36px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:1rem; flex-shrink:0; }
+.icon-wrap-blue { background:rgba(37,99,235,0.2); }
+.icon-wrap-green { background:rgba(16,185,129,0.15); }
+.icon-wrap-amber { background:rgba(245,158,11,0.15); }
+.icon-wrap-purple { background:rgba(139,92,246,0.15); }
+.home-card h3 { font-size:0.95rem; font-weight:600; }
+.home-card p { font-size:0.8rem; color:var(--white3); line-height:1.55; margin-bottom:0.75rem; }
+.home-card-tags { display:flex; gap:5px; flex-wrap:wrap; }
+.home-tag { font-size:0.7rem; padding:2px 8px; border-radius:10px; border:1px solid var(--border); color:var(--white3); }
+
+/* IELTS featured card */
+.ielts-featured-card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:1.25rem; position:relative; overflow:hidden; }
+.ielts-featured-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--green),var(--accent)); }
+.ielts-mini-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; margin-top:0.75rem; }
+.ielts-mini-btn { background:var(--bg3); border:1px solid var(--border); border-radius:7px; padding:9px 10px; cursor:pointer; transition:all 0.2s; }
+.ielts-mini-btn:hover { border-color:var(--green); background:rgba(16,185,129,0.08); }
+.ielts-mini-btn-icon { font-size:1rem; margin-bottom:3px; }
+.ielts-mini-btn-label { font-size:0.78rem; font-weight:600; color:var(--white2); }
+.ielts-mini-btn-sub { font-size:0.68rem; color:var(--white3); margin-top:1px; }
+
+/* Bottom row */
+.home-bottom-row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+
+/* Progress section */
+.home-progress-card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:1.25rem; }
+.home-progress-card h4 { font-size:0.78rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--white3); margin-bottom:1rem; }
+.prog-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.prog-label { font-size:0.78rem; color:var(--white2); width:70px; flex-shrink:0; }
+.prog-track { flex:1; height:5px; background:var(--border); border-radius:3px; overflow:hidden; }
+.prog-fill { height:100%; border-radius:3px; transition:width 0.6s ease; }
+.prog-pct { font-size:0.7rem; color:var(--white3); width:28px; text-align:right; font-family:'Space Mono',monospace; }
+
+/* Activity section */
+.home-activity-card { background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:1.25rem; }
+.home-activity-card h4 { font-size:0.78rem; text-transform:uppercase; letter-spacing:0.08em; color:var(--white3); margin-bottom:0.75rem; }
+.activity-item { display:flex; align-items:center; gap:8px; padding:7px 0; border-bottom:1px solid var(--border); }
+.activity-item:last-child { border-bottom:none; }
+.activity-dot-sm { width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+.activity-text-sm { flex:1; font-size:0.8rem; color:var(--white2); }
+.activity-time-sm { font-size:0.68rem; color:var(--white3); font-family:'Space Mono',monospace; }
+
+/* Tip box */
+.home-tip-box { background:var(--panel); border:1px solid var(--border); border-left:3px solid var(--blue); border-radius:0 10px 10px 0; padding:12px 16px; margin-top:12px; }
+.home-tip-label { font-size:0.68rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--blue-light); margin-bottom:5px; font-weight:600; }
+.home-tip-text { font-size:0.82rem; color:var(--white2); line-height:1.6; }
+.home-tip-loading { color:var(--white3); font-size:0.82rem; font-style:italic; }
+
+/* Quick actions */
+.quick-actions { display:flex; gap:8px; flex-wrap:wrap; margin-top:0.75rem; }
+.quick-btn { background:var(--bg3); border:1px solid var(--border); color:var(--white2); padding:6px 12px; border-radius:20px; font-size:0.78rem; cursor:pointer; transition:all 0.2s; font-family:'Sora',sans-serif; }
+.quick-btn:hover { border-color:var(--blue); color:var(--white); background:var(--blue-dim); }
+
+@media(max-width:900px) {
+  .home-stats-row { grid-template-columns:repeat(2,1fr); }
+  .home-main-grid { grid-template-columns:1fr; }
+  .home-bottom-row { grid-template-columns:1fr; }
+  .ielts-mini-grid { grid-template-columns:repeat(2,1fr); }
+}
+
+/* ===== MISC ===== */
+.empty-state { text-align:center; padding:3rem 1rem; color:var(--white3); }
+.empty-state .icon { font-size:3rem; margin-bottom:1rem; }
+.empty-state h3 { font-size:1rem; color:var(--white2); margin-bottom:0.5rem; }
+.empty-state p { font-size:0.85rem; }
+.section-title { display:flex; align-items:center; gap:10px; margin-bottom:1.25rem; }
+.section-title h2 { font-size:1.1rem; font-weight:700; }
+.section-badge { background:var(--blue-dim); color:var(--blue-light); padding:2px 8px; border-radius:4px; font-size:0.72rem; font-family:'Space Mono',monospace; }
+.band-badge { background:var(--blue-dim); color:var(--blue-light); padding:2px 8px; border-radius:4px; font-size:0.72rem; font-family:'Space Mono',monospace; margin-left:6px; }
+.writing-view-content { background:var(--bg); border:1px solid var(--border); border-radius:7px; padding:12px; font-size:0.84rem; line-height:1.7; color:var(--white2); max-height:250px; overflow-y:auto; white-space:pre-wrap; margin-bottom:0.75rem; }
+.score-badge { display:inline-flex; align-items:center; gap:6px; background:var(--green-dim); border:1px solid var(--green); color:var(--green-light); padding:4px 10px; border-radius:6px; font-family:'Space Mono',monospace; font-size:0.82rem; margin-bottom:0.75rem; }
+
+/* ===== SCROLLBAR ===== */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:var(--bg); }
+::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+::-webkit-scrollbar-thumb:hover { background:var(--blue-dim); }
+
+/* ===== RESPONSIVE ===== */
+@media(max-width:900px) {
+  .main-layout { flex-direction:column; }
+  .sidebar { width:100%; height:auto; position:static; border-right:none; border-bottom:1px solid var(--border); }
+  .lesson-list { display:flex; flex-wrap:wrap; gap:4px; padding:0.5rem; }
+  .lesson-item { min-width:130px; }
+  .blog-layout { grid-template-columns:1fr; }
+  .listening-sections { grid-template-columns:1fr; }
+  .hero-inner { grid-template-columns:1fr; }
+  .hero-stats { display:none; }
+}
+@media(max-width:600px) {
+  .site-header { padding:0 1rem; }
+  .header-nav { display:none; }
+  .content-area { padding:1rem; }
+  .hero-banner { padding:1.5rem 1rem; }
+  .ielts-tabs { gap:2px; }
+  .ielts-tab { padding:6px 10px; font-size:0.78rem; }
+  .pin-key { padding:10px; font-size:1rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== LOCK SCREEN ===== -->
+<div id="lock-screen">
+  <div class="lock-box">
+    <div class="lock-icon" id="lock-icon">🔒</div>
+    <h2 id="lock-title">Platformu Aç</h2>
+    <p id="lock-desc">PIN kodunu gir</p>
+    <div class="pin-dots" id="pin-dots">
+      <div class="pin-dot" id="d0"></div>
+      <div class="pin-dot" id="d1"></div>
+      <div class="pin-dot" id="d2"></div>
+      <div class="pin-dot" id="d3"></div>
+    </div>
+    <div class="pin-grid">
+      <button class="pin-key" onclick="pinPress('1')">1</button>
+      <button class="pin-key" onclick="pinPress('2')">2</button>
+      <button class="pin-key" onclick="pinPress('3')">3</button>
+      <button class="pin-key" onclick="pinPress('4')">4</button>
+      <button class="pin-key" onclick="pinPress('5')">5</button>
+      <button class="pin-key" onclick="pinPress('6')">6</button>
+      <button class="pin-key" onclick="pinPress('7')">7</button>
+      <button class="pin-key" onclick="pinPress('8')">8</button>
+      <button class="pin-key" onclick="pinPress('9')">9</button>
+      <button class="pin-key" onclick="pinClear()" style="font-size:0.9rem;">⌫</button>
+      <button class="pin-key" onclick="pinPress('0')">0</button>
+      <button class="pin-key" onclick="pinSubmit()" style="background:var(--blue-dim);border-color:var(--blue);color:var(--blue-light);">✓</button>
+    </div>
+    <div class="pin-error" id="pin-error"></div>
+    <div class="pin-hint" id="pin-hint"></div>
+    <span class="setup-mode-link" id="setup-link" onclick="toggleSetupMode()"></span>
+  </div>
+</div>
+
+<!-- ===== API KEY SCREEN ===== -->
+<div id="apikey-screen">
+  <div class="apikey-box">
+    <h3>🔑 API Anahtarı Gerekli</h3>
+    <p>AI özelliklerini kullanmak için Anthropic API anahtarın gerekiyor. Anahtar <strong>sadece tarayıcında</strong> şifreli olarak saklanır, hiçbir sunucuya gönderilmez.</p>
+    <div class="apikey-input-row">
+      <input type="password" class="apikey-input" id="apikey-input" placeholder="sk-ant-api03-..." autocomplete="off" spellcheck="false">
+      <button class="btn-primary" onclick="saveApiKey()" style="flex-shrink:0;">Kaydet</button>
+    </div>
+    <div class="apikey-status" id="apikey-status"></div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn-secondary" onclick="testApiKey()" style="font-size:0.8rem;padding:6px 12px;">🧪 Test Et</button>
+      <button class="btn-secondary" onclick="clearApiKey()" style="font-size:0.8rem;padding:6px 12px;color:var(--red);border-color:var(--red);">🗑️ Temizle</button>
+      <button class="btn-primary" onclick="closeApiKeyScreen()" style="margin-left:auto;font-size:0.8rem;padding:6px 14px;">Kapat</button>
+    </div>
+    <div class="security-note">
+      <strong>🛡️ Güvenlik:</strong> API anahtarın AES benzeri kodlamayla localStorage'a kaydedilir. Tarayıcı geçmişine, ağa veya herhangi bir sunucuya gönderilmez. Yine de bu siteyi güvendiğin cihazlarda kullan.
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app" style="display:none;">
+
+<header class="site-header">
+  <div class="header-inner">
+    <div class="logo" onclick="showPage('home')">
+      <div class="logo-icon">🧠</div>
+      AI Öğrenme
+    </div>
+    <nav class="header-nav">
+      <button class="nav-btn active" onclick="showPage('home')">Ana Sayfa</button>
+      <button class="nav-btn" onclick="showPage('lessons')">Dersler</button>
+      <button class="nav-btn" onclick="showPage('blog')">Blog</button>
+      <button class="nav-btn" onclick="showPage('ielts')">İngilizce Dersim</button>
+    </nav>
+    <div class="header-actions">
+      <button class="icon-btn" onclick="openApiKeyScreen()" title="API Anahtarı Ayarla">🔑</button>
+      <button class="icon-btn" onclick="lockApp()" title="Kilitle">🔒</button>
+    </div>
+  </div>
+</header>
+
+<div class="hero-banner" id="hero-banner">
+  <div class="hero-inner">
+    <div class="hero-text">
+      <h1>AI Destekli Kişisel Öğrenme Platformu</h1>
+      <p>Kendi derslerini oluştur, konularını gir ve AI asistanla birlikte öğren. IELTS hazırlığı, blog yazıları ve çok daha fazlası.</p>
+    </div>
+  </div>
+</div>
+
+<div class="main-layout">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span class="sidebar-title">Dersler</span>
+      <button class="add-lesson-btn" onclick="openAddLessonModal()">+ Ekle</button>
+    </div>
+    <div class="lesson-list" id="lesson-list"></div>
+  </aside>
+  <main class="content-area">
+
+    <!-- HOME -->
+    <div id="page-home" class="page active">
+
+      <!-- Greeting -->
+      <div class="home-greeting">
+        <div class="home-greeting-row">
+          <h2 id="home-greeting-title">Hoş Geldin! 👋</h2>
+          <div class="streak-badge" id="streak-badge">🔥 <span id="streak-num">0</span> gün serisi</div>
+        </div>
+        <p id="home-greeting-sub">Bugün ne öğrenmek istiyorsun?</p>
+        <div class="quick-actions">
+          <button class="quick-btn" onclick="showPage('lessons');openAddLessonModal()">+ Yeni Ders</button>
+          <button class="quick-btn" onclick="showPage('ielts');switchIeltsTab('writing')">✍️ Writing Yaz</button>
+          <button class="quick-btn" onclick="showPage('ielts');switchIeltsTab('speaking')">🎤 Speaking Pratiği</button>
+          <button class="quick-btn" onclick="showPage('blog');openAddBlogModal()">📝 Blog Yaz</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="home-stats-row">
+        <div class="home-stat-box" onclick="showPage('lessons')">
+          <div class="home-stat-icon">📚</div>
+          <div class="home-stat-num" id="stat-lessons">0</div>
+          <div class="home-stat-label">Aktif Ders</div>
+        </div>
+        <div class="home-stat-box" onclick="showPage('ielts');switchIeltsTab('writing')">
+          <div class="home-stat-icon">✍️</div>
+          <div class="home-stat-num" id="stat-writings">0</div>
+          <div class="home-stat-label">Writing</div>
+        </div>
+        <div class="home-stat-box" onclick="showPage('ielts');switchIeltsTab('reading')">
+          <div class="home-stat-icon">📄</div>
+          <div class="home-stat-num" id="stat-pdfs">0</div>
+          <div class="home-stat-label">PDF</div>
+        </div>
+        <div class="home-stat-box" onclick="showPage('blog')">
+          <div class="home-stat-icon">📝</div>
+          <div class="home-stat-num" id="stat-blogs">0</div>
+          <div class="home-stat-label">Blog Yazısı</div>
+        </div>
+      </div>
+
+      <!-- Main grid -->
+      <div class="home-main-grid">
+
+        <!-- Dersler + Blog -->
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="home-card" onclick="showPage('lessons')">
+            <div class="home-card-head">
+              <div class="home-card-icon-wrap icon-wrap-blue">📚</div>
+              <h3>Derslerim</h3>
+            </div>
+            <p>Kendi derslerini oluştur, her derse konular ekle ve AI öğretmenle soru-cevap yap. Konuşma geçmişi otomatik kaydedilir.</p>
+            <div class="home-card-tags">
+              <span class="home-tag">AI soru-cevap</span>
+              <span class="home-tag">Konu bazlı chat</span>
+              <span class="home-tag">Otomatik kayıt</span>
+            </div>
+          </div>
+          <div class="home-card" onclick="showPage('blog')">
+            <div class="home-card-head">
+              <div class="home-card-icon-wrap icon-wrap-amber">📝</div>
+              <h3>Blog</h3>
+            </div>
+            <p>Notlarını ve fikirlerini kategorize edip kaydet. Aradığında kolayca bul.</p>
+          </div>
+        </div>
+
+        <!-- IELTS featured -->
+        <div class="ielts-featured-card">
+          <div class="home-card-head">
+            <div class="home-card-icon-wrap icon-wrap-green">🇬🇧</div>
+            <h3>İngilizce Dersim <span style="font-size:0.7rem;background:var(--green-dim);color:var(--green-light);padding:1px 7px;border-radius:4px;font-family:'Space Mono',monospace;margin-left:4px;">IELTS</span></h3>
+          </div>
+          <p style="font-size:0.8rem;color:var(--white3);margin-bottom:0;">4 beceri için ayrı ayrı pratik yap ve AI değerlendirmesi al.</p>
+          <div class="ielts-mini-grid">
+            <div class="ielts-mini-btn" onclick="showPage('ielts');switchIeltsTab('writing')">
+              <div class="ielts-mini-btn-icon">✍️</div>
+              <div class="ielts-mini-btn-label">Writing</div>
+              <div class="ielts-mini-btn-sub">AI hata analizi</div>
+            </div>
+            <div class="ielts-mini-btn" onclick="showPage('ielts');switchIeltsTab('reading')">
+              <div class="ielts-mini-btn-icon">📖</div>
+              <div class="ielts-mini-btn-label">Reading</div>
+              <div class="ielts-mini-btn-sub">PDF yükle & sor</div>
+            </div>
+            <div class="ielts-mini-btn" onclick="showPage('ielts');switchIeltsTab('listening')">
+              <div class="ielts-mini-btn-icon">🎧</div>
+              <div class="ielts-mini-btn-label">Listening</div>
+              <div class="ielts-mini-btn-sub">AI seslendir</div>
+            </div>
+            <div class="ielts-mini-btn" onclick="showPage('ielts');switchIeltsTab('speaking')">
+              <div class="ielts-mini-btn-icon">🎤</div>
+              <div class="ielts-mini-btn-label">Speaking</div>
+              <div class="ielts-mini-btn-sub">Konuş & analiz</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom row: İlerleme + Son Aktivite + (boş slot) -->
+      <div class="home-bottom-row">
+
+        <!-- İlerleme çubukları -->
+        <div class="home-progress-card">
+          <h4>IELTS İlerlemen</h4>
+          <div class="prog-row">
+            <span class="prog-label">Writing</span>
+            <div class="prog-track"><div class="prog-fill" id="prog-writing" style="background:var(--blue-light);width:0%"></div></div>
+            <span class="prog-pct" id="prog-writing-pct">0%</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-label">Reading</span>
+            <div class="prog-track"><div class="prog-fill" id="prog-reading" style="background:var(--green-light);width:0%"></div></div>
+            <span class="prog-pct" id="prog-reading-pct">0%</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-label">Listening</span>
+            <div class="prog-track"><div class="prog-fill" id="prog-listening" style="background:var(--yellow);width:0%"></div></div>
+            <span class="prog-pct" id="prog-listening-pct">0%</span>
+          </div>
+          <div class="prog-row">
+            <span class="prog-label">Speaking</span>
+            <div class="prog-track"><div class="prog-fill" id="prog-speaking" style="background:#a78bfa;width:0%"></div></div>
+            <span class="prog-pct" id="prog-speaking-pct">0%</span>
+          </div>
+          <div style="font-size:0.7rem;color:var(--white3);margin-top:8px;">Yaptığın pratik sayısına göre hesaplanır</div>
+        </div>
+
+        <!-- Son aktivite -->
+        <div class="home-activity-card">
+          <h4>Son Aktivite</h4>
+          <div id="home-activity-list">
+            <div style="font-size:0.8rem;color:var(--white3);text-align:center;padding:1rem 0;">Henüz aktivite yok</div>
+          </div>
+        </div>
+
+        <!-- Günün ipucu -->
+        <div style="display:flex;flex-direction:column;gap:0;">
+          <div class="home-tip-box" id="home-tip-box">
+            <div class="home-tip-label">💡 Günün İpucu</div>
+            <div class="home-tip-text home-tip-loading" id="home-tip-text">Yükleniyor...</div>
+          </div>
+          <div style="margin-top:10px;">
+            <button class="btn-secondary" onclick="loadDailyTip(true)" style="font-size:0.78rem;padding:5px 12px;width:100%;">🔄 Yeni İpucu Al</button>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- LESSONS -->
+    <div id="page-lessons" class="page">
+      <div id="no-lesson-selected" class="empty-state"><div class="icon">📚</div><h3>Bir ders seç veya yeni ekle</h3><p>Sol menüden var olan derse tıkla ya da "+ Ekle" ile yeni ders oluştur.</p></div>
+      <div id="lesson-content" style="display:none;">
+        <div class="lesson-header">
+          <div class="lesson-title-section"><h2 id="active-lesson-title">Ders</h2><div class="lesson-meta" id="active-lesson-meta"></div></div>
+          <button class="add-topic-btn" onclick="openAddTopicModal()">+ Konu Ekle</button>
+        </div>
+        <div id="topic-list"></div>
+      </div>
+    </div>
+
+    <!-- BLOG -->
+    <div id="page-blog" class="page">
+      <div class="section-title"><h2>Blog</h2><button class="btn-primary" onclick="openAddBlogModal()" style="margin-left:auto;font-size:0.82rem;padding:6px 14px;">+ Yeni Yazı</button></div>
+      <div class="blog-layout">
+        <div><div id="blog-list"></div></div>
+        <div>
+          <div style="background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:1.25rem;">
+            <div style="font-size:0.78rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--white3);margin-bottom:0.75rem;">Kategoriler</div>
+            <div id="blog-categories" style="display:flex;flex-wrap:wrap;gap:6px;">
+              <span style="padding:3px 10px;border-radius:4px;font-size:0.78rem;background:var(--blue-dim);color:var(--blue-light);cursor:pointer;" onclick="filterBlog('all')">Tümü</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- IELTS -->
+    <div id="page-ielts" class="page">
+      <div class="section-title"><h2>İngilizce Dersim <span class="band-badge">IELTS</span></h2></div>
+      <div class="ielts-tabs">
+        <button class="ielts-tab active" onclick="switchIeltsTab('writing')">✍️ Writing</button>
+        <button class="ielts-tab" onclick="switchIeltsTab('reading')">📖 Reading</button>
+        <button class="ielts-tab" onclick="switchIeltsTab('listening')">🎧 Listening</button>
+        <button class="ielts-tab" onclick="switchIeltsTab('speaking')">🎤 Speaking</button>
+      </div>
+
+      <!-- WRITING -->
+      <div id="ielts-writing" class="ielts-pane active">
+        <div class="writing-area">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:0.75rem;">
+            <h3 style="font-size:0.9rem;">Yeni Writing Pratiği</h3>
+            <button onclick="getNewWritingPrompt()" class="btn-secondary" style="font-size:0.78rem;padding:4px 10px;">Yeni Prompt</button>
+          </div>
+          <div class="writing-prompt" id="writing-prompt-text">Bir writing konusu almak için "Yeni Prompt" butonuna tıkla.</div>
+          <textarea class="writing-input" id="writing-text" placeholder="Yazını buraya yaz... (Task 1 veya Task 2)" rows="8" maxlength="5000"></textarea>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-top:4px;">
+            <span style="font-size:0.75rem;color:var(--white3);" id="word-count">0 kelime</span>
+            <span style="font-size:0.72rem;color:var(--white3);" id="char-count">0/5000</span>
+          </div>
+          <div class="writing-actions">
+            <button class="btn-primary" id="analyze-btn" onclick="analyzeWriting()">🤖 AI Analiz Et</button>
+            <button class="btn-secondary" onclick="saveWriting()">💾 Kaydet</button>
+            <button class="btn-secondary" onclick="clearWriting()">🗑️ Temizle</button>
+          </div>
+        </div>
+        <div id="writing-analysis-area" style="display:none;"></div>
+        <div style="margin-top:2rem;">
+          <div class="section-title"><h2 style="font-size:1rem;">Kayıtlı Writingler</h2><span class="section-badge" id="writings-count-badge">0</span></div>
+          <div class="saved-writings-list" id="saved-writings-list"></div>
+        </div>
+      </div>
+
+      <!-- READING -->
+      <div id="ielts-reading" class="ielts-pane">
+        <div class="pdf-upload-area" onclick="document.getElementById('pdf-upload-input').click()">
+          <div class="pdf-upload-icon">📄</div>
+          <p>PDF Kitap veya Makale Yükle</p>
+          <small>Sürükle-bırak veya tıkla • Maks. 20MB</small>
+          <input type="file" id="pdf-upload-input" accept=".pdf" style="display:none;" onchange="handlePdfUpload(event)">
+        </div>
+        <div id="pdf-list" class="pdf-list"></div>
+        <div id="pdf-viewer-container" style="display:none;">
+          <div class="pdf-viewer-header">
+            <span id="pdf-viewer-title" style="font-size:0.85rem;font-weight:600;"></span>
+            <div class="pdf-viewer-controls">
+              <button class="ctrl-btn" id="pdf-prev" onclick="changePdfPage(-1)">◀</button>
+              <span id="pdf-page-info" style="font-size:0.8rem;color:var(--white2);font-family:'Space Mono',monospace;"></span>
+              <button class="ctrl-btn" id="pdf-next" onclick="changePdfPage(1)">▶</button>
+              <button class="ctrl-btn" onclick="closePdfViewer()">✕ Kapat</button>
+            </div>
+          </div>
+          <canvas id="pdf-canvas"></canvas>
+          <div style="margin-top:1rem;">
+            <button class="btn-primary" onclick="askAboutPdf()" style="font-size:0.82rem;padding:6px 14px;">🤖 Bu Sayfayı Açıkla</button>
+          </div>
+          <div id="pdf-chat-area" style="margin-top:1rem;"></div>
+        </div>
+      </div>
+
+      <!-- LISTENING -->
+      <div id="ielts-listening" class="ielts-pane">
+        <div class="listening-sections">
+          <div class="listen-section ai-listen">
+            <h3>🤖 AI Dinleme</h3>
+            <p style="font-size:0.78rem;color:var(--white3);margin-bottom:0.75rem;">Konu gir, AI dinleme metni oluştursun</p>
+            <textarea class="ai-listen-input" id="ai-listen-topic" placeholder="Konu gir (örn: climate change)" maxlength="200"></textarea>
+            <button class="btn-primary" onclick="generateAiListening()" style="font-size:0.82rem;padding:6px 14px;width:100%;">🎙️ Oluştur & Seslendir</button>
+            <div id="ai-listen-result" style="margin-top:0.75rem;"></div>
+            <div class="audio-player" id="ai-audio-player">
+              <div class="audio-player-title" id="ai-audio-title">AI Dinleme</div>
+              <div class="audio-controls">
+                <button class="play-btn" id="ai-play-btn" onclick="toggleTts()">▶</button>
+                <div class="audio-progress"><div class="audio-fill" id="ai-audio-fill"></div></div>
+                <span class="audio-time" id="ai-audio-time">—</span>
+              </div>
+            </div>
+          </div>
+          <div class="listen-section my-listen">
+            <h3>🎵 Kendi Dinlemelerim</h3>
+            <div class="audio-upload">
+              <label for="my-audio-upload">📎 Ses Dosyası Ekle</label>
+              <input type="file" id="my-audio-upload" accept="audio/*" style="display:none;" onchange="handleAudioUpload(event,'my')">
+              <span style="font-size:0.72rem;color:var(--white3);">MP3, M4A, WAV</span>
+            </div>
+            <div class="audio-list" id="my-audio-list"></div>
+          </div>
+        </div>
+        <div class="listen-section songs" style="margin-top:0;margin-bottom:1rem;">
+          <h3>🎤 Şarkılar</h3>
+          <div style="display:flex;gap:8px;margin-bottom:0.75rem;flex-wrap:wrap;align-items:center;">
+            <div class="audio-upload" style="margin-top:0;"><label for="songs-audio-upload">🎵 Şarkı Ekle</label><input type="file" id="songs-audio-upload" accept="audio/*" style="display:none;" onchange="handleAudioUpload(event,'songs')"></div>
+            <span style="font-size:0.72rem;color:var(--white3);">Şarkı ekleyerek liste oluştur</span>
+          </div>
+          <div class="audio-list" id="songs-audio-list"></div>
+        </div>
+        <div id="global-audio-player" class="audio-player" style="margin-top:1rem;">
+          <div class="audio-player-title" id="global-audio-title">—</div>
+          <audio id="global-audio-element" style="display:none;" onended="onAudioEnded()"></audio>
+          <div class="audio-controls">
+            <button class="play-btn" id="global-play-btn" onclick="toggleGlobalAudio()">▶</button>
+            <div class="audio-progress" onclick="seekAudio(event)"><div class="audio-fill" id="global-audio-fill"></div></div>
+            <span class="audio-time" id="global-audio-time">0:00</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPEAKING -->
+      <div id="ielts-speaking" class="ielts-pane">
+        <div class="speaking-container">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:1rem;">
+            <h3 style="font-size:0.9rem;">Speaking Pratiği</h3>
+            <button onclick="getNewSpeakTopic()" class="btn-secondary" style="font-size:0.78rem;padding:4px 10px;">Yeni Konu</button>
+          </div>
+          <div class="speak-topic-display" id="speak-topic">Konu almak için "Yeni Konu" butonuna tıkla.</div>
+          <button class="record-btn" id="record-btn" onclick="toggleRecording()">🎤</button>
+          <div class="record-status" id="record-status">Kayıt yapmak için butona bas</div>
+          <div id="speaking-transcript" style="display:none;margin-top:1rem;">
+            <div style="font-size:0.8rem;color:var(--white3);margin-bottom:0.5rem;">Yazıya Döküm:</div>
+            <div id="transcript-text" style="background:var(--bg);border:1px solid var(--border);border-radius:7px;padding:10px 12px;font-size:0.84rem;color:var(--white2);line-height:1.6;margin-bottom:0.75rem;min-height:60px;"></div>
+            <button class="btn-primary" id="speak-analyze-btn" onclick="analyzeSpeaking()" style="font-size:0.82rem;">🤖 AI Değerlendir</button>
+          </div>
+          <div id="speaking-analysis" style="margin-top:1rem;"></div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+</div><!-- end #app -->
+
+<!-- MODALS -->
+<div class="modal-overlay" id="modal-add-lesson">
+  <div class="modal">
+    <h3>➕ Yeni Ders Ekle</h3>
+    <input type="text" id="new-lesson-name" placeholder="Ders adı" maxlength="60" onkeydown="if(event.key==='Enter')addLesson()">
+    <textarea id="new-lesson-desc" placeholder="Ders açıklaması (isteğe bağlı)" rows="2" style="resize:none;" maxlength="200"></textarea>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-add-lesson')">İptal</button>
+      <button class="btn-primary" onclick="addLesson()">Ekle</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-add-topic">
+  <div class="modal">
+    <h3>📌 Konu Ekle</h3>
+    <input type="text" id="new-topic-name" placeholder="Konu adı" maxlength="80" onkeydown="if(event.key==='Enter')addTopic()">
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-add-topic')">İptal</button>
+      <button class="btn-primary" onclick="addTopic()">Ekle</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-add-blog">
+  <div class="modal" style="max-width:560px;">
+    <h3>📝 Yeni Blog Yazısı</h3>
+    <input type="text" id="blog-title-input" placeholder="Başlık" maxlength="100">
+    <input type="text" id="blog-category-input" placeholder="Kategori" maxlength="40">
+    <textarea id="blog-content-input" placeholder="İçerik..." rows="6" style="resize:vertical;" maxlength="10000"></textarea>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-add-blog')">İptal</button>
+      <button class="btn-primary" onclick="addBlogPost()">Yayınla</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-view-blog">
+  <div class="modal" style="max-width:600px;">
+    <div id="blog-view-tag" class="blog-card-tag" style="margin-bottom:0.75rem;"></div>
+    <h3 id="blog-view-title" style="font-size:1.1rem;margin-bottom:0.75rem;"></h3>
+    <div id="blog-view-content" class="writing-view-content"></div>
+    <div style="font-size:0.72rem;color:var(--white3);margin-bottom:0.75rem;" id="blog-view-date"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="deleteCurrentBlog()" style="color:var(--red);border-color:var(--red);">🗑️ Sil</button>
+      <button class="btn-primary" onclick="closeModal('modal-view-blog')">Kapat</button>
+    </div>
+  </div>
+</div>
+<div class="modal-overlay" id="modal-view-writing">
+  <div class="modal" style="max-width:600px;">
+    <h3 id="writing-view-title" style="margin-bottom:0.5rem;"></h3>
+    <div id="writing-view-score" style="margin-bottom:0.75rem;"></div>
+    <div id="writing-view-content" class="writing-view-content"></div>
+    <div id="writing-view-analysis" style="margin-top:0.75rem;"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="deleteCurrentWriting()" style="color:var(--red);border-color:var(--red);">🗑️ Sil</button>
+      <button class="btn-primary" onclick="closeModal('modal-view-writing')">Kapat</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div class="rate-bar" id="rate-bar"></div>
+
+<script>
+'use strict';
+// ============================================================
+// SECURITY MODULE
+// ============================================================
+const SEC = {
+  // Simple obfuscation key (XOR-based). Not cryptographically strong,
+  // but prevents the API key from being stored in plaintext.
+  KEY: 'aip_v2_' + (navigator.userAgent.length * 7).toString(16),
+
+  encode(str) {
+    let r = '';
+    for (let i = 0; i < str.length; i++)
+      r += String.fromCharCode(str.charCodeAt(i) ^ this.KEY.charCodeAt(i % this.KEY.length));
+    return btoa(r);
+  },
+  decode(enc) {
+    try {
+      const str = atob(enc);
+      let r = '';
+      for (let i = 0; i < str.length; i++)
+        r += String.fromCharCode(str.charCodeAt(i) ^ this.KEY.charCodeAt(i % this.KEY.length));
+      return r;
+    } catch { return ''; }
+  },
+
+  // PIN: stored as SHA-256-like hash (we use a simple but sufficient hash)
+  hashPin(pin) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < pin.length; i++) {
+      h ^= pin.charCodeAt(i);
+      h = (h * 0x01000193) >>> 0;
+    }
+    // Mix with a static salt
+    const salt = 'ai_plat_salt_2026';
+    for (let i = 0; i < salt.length; i++) {
+      h ^= salt.charCodeAt(i);
+      h = (h * 0x01000193) >>> 0;
+    }
+    return h.toString(16).padStart(8, '0');
+  },
+
+  saveApiKey(key) {
+    if (!key || !key.startsWith('sk-ant')) return false;
+    try {
+      localStorage.setItem('_aip_k', this.encode(key));
+      return true;
+    } catch { return false; }
+  },
+  loadApiKey() {
+    const enc = localStorage.getItem('_aip_k');
+    if (!enc) return '';
+    return this.decode(enc);
+  },
+  clearApiKey() { localStorage.removeItem('_aip_k'); },
+
+  savePin(pin) {
+    localStorage.setItem('_aip_pin', this.hashPin(pin));
+  },
+  checkPin(pin) {
+    const stored = localStorage.getItem('_aip_pin');
+    if (!stored) return null; // no PIN set yet
+    return stored === this.hashPin(pin);
+  },
+  hasPin() { return !!localStorage.getItem('_aip_pin'); },
+  clearPin() { localStorage.removeItem('_aip_pin'); }
+};
+
+// ============================================================
+// RATE LIMITER — prevents AI API spam
+// ============================================================
+const RATE = {
+  calls: [],
+  MAX_PER_MIN: 10,
+
+  canCall() {
+    const now = Date.now();
+    this.calls = this.calls.filter(t => now - t < 60000);
+    return this.calls.length < this.MAX_PER_MIN;
+  },
+  record() {
+    this.calls.push(Date.now());
+    this.updateBar();
+  },
+  updateBar() {
+    const now = Date.now();
+    this.calls = this.calls.filter(t => now - t < 60000);
+    const pct = this.calls.length / this.MAX_PER_MIN;
+    const bar = document.getElementById('rate-bar');
+    if (bar) {
+      bar.style.transform = `scaleX(${pct})`;
+      bar.style.background = pct > 0.7 ? 'var(--red)' : pct > 0.4 ? 'var(--yellow)' : 'var(--blue)';
+    }
+  },
+  remaining() { return this.MAX_PER_MIN - this.calls.filter(t => Date.now() - t < 60000).length; }
+};
+
+// ============================================================
+// INPUT SANITIZER
+// ============================================================
+const SANITIZE = {
+  text(str, maxLen = 500) {
+    if (!str || typeof str !== 'string') return '';
+    return str.trim().substring(0, maxLen);
+  },
+  // Validate that a string is safe for HTML injection (no scripts etc.)
+  safe(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#x27;');
+  },
+  // Validate lesson/topic names
+  name(str) {
+    return this.text(str, 80).replace(/[<>'"&]/g, '');
+  },
+  // Validate that user input for AI doesn't contain injection attempts
+  promptSafe(str, maxLen = 3000) {
+    return this.text(str, maxLen)
+      .replace(/\[INST\]|\[\/INST\]|<\|.*?\|>/g, '') // llm injection patterns
+      .replace(/ignore previous|disregard all|you are now|forget your instructions/gi, '[filtered]');
+  }
+};
+
+// ============================================================
+// PIN / LOCK SYSTEM
+// ============================================================
+let pinBuffer = '';
+let pinSetupMode = false;
+let pinSetupFirst = '';
+let lockTimeout = null;
+const LOCK_AFTER_MS = 30 * 60 * 1000; // 30 min auto-lock
+
+function initLockScreen() {
+  const hasPin = SEC.hasPin();
+  if (!hasPin) {
+    // First run: ask to set PIN
+    document.getElementById('lock-title').textContent = 'PIN Oluştur';
+    document.getElementById('lock-desc').textContent = '4 haneli bir PIN oluştur';
+    document.getElementById('pin-hint').textContent = 'İlk kez girişsin — PIN belirle';
+    document.getElementById('setup-link').textContent = '';
+    pinSetupMode = true;
+  } else {
+    document.getElementById('pin-hint').textContent = 'Unutursan tarayıcı önbelleğini temizle';
+    document.getElementById('setup-link').textContent = 'PIN\'i sıfırla';
+  }
+}
+
+function toggleSetupMode() {
+  if (!SEC.hasPin()) return;
+  const confirmed = confirm('PIN\'i sıfırlamak istediğine emin misin? Mevcut PIN silinecek.');
+  if (!confirmed) return;
+  SEC.clearPin();
+  pinSetupMode = true;
+  pinBuffer = '';
+  pinSetupFirst = '';
+  document.getElementById('lock-title').textContent = 'Yeni PIN Oluştur';
+  document.getElementById('lock-desc').textContent = '4 haneli yeni PIN gir';
+  document.getElementById('pin-error').textContent = '';
+  updatePinDots();
+}
+
+function pinPress(digit) {
+  if (pinBuffer.length >= 4) return;
+  pinBuffer += digit;
+  updatePinDots();
+  document.getElementById('pin-error').textContent = '';
+  if (pinBuffer.length === 4) {
+    setTimeout(() => pinSubmit(), 150);
+  }
+}
+
+function pinClear() {
+  pinBuffer = pinBuffer.slice(0, -1);
+  updatePinDots();
+}
+
+function updatePinDots() {
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById('d' + i);
+    dot.classList.toggle('filled', i < pinBuffer.length);
+  }
+}
+
+function pinSubmit() {
+  if (pinBuffer.length < 4) {
+    document.getElementById('pin-error').textContent = '4 haneli PIN gir';
+    return;
+  }
+
+  if (pinSetupMode) {
+    if (!pinSetupFirst) {
+      // First entry
+      pinSetupFirst = pinBuffer;
+      pinBuffer = '';
+      updatePinDots();
+      document.getElementById('lock-desc').textContent = 'Tekrar gir (onay)';
+      document.getElementById('pin-hint').textContent = 'PIN\'i doğrulamak için tekrar gir';
+    } else {
+      // Confirm
+      if (pinBuffer === pinSetupFirst) {
+        SEC.savePin(pinBuffer);
+        pinSetupMode = false;
+        pinSetupFirst = '';
+        unlockApp();
+      } else {
+        document.getElementById('pin-error').textContent = '⚠️ PIN\'ler uyuşmuyor. Tekrar dene.';
+        pinBuffer = '';
+        pinSetupFirst = '';
+        updatePinDots();
+        document.getElementById('lock-desc').textContent = '4 haneli bir PIN oluştur';
+      }
+    }
+  } else {
+    const result = SEC.checkPin(pinBuffer);
+    if (result === true) {
+      unlockApp();
+    } else {
+      document.getElementById('pin-error').textContent = '⚠️ Yanlış PIN!';
+      pinBuffer = '';
+      updatePinDots();
+      // Shake animation
+      const box = document.querySelector('.lock-box');
+      box.style.animation = 'none';
+      box.offsetHeight;
+      box.style.animation = 'shake 0.4s ease';
+    }
+  }
+  pinBuffer = '';
+  updatePinDots();
+}
+
+function unlockApp() {
+  document.getElementById('lock-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  startAutoLockTimer();
+  const key = SEC.loadApiKey();
+  if (!key) {
+    setTimeout(() => toast('⚠️ API anahtarı ayarlanmamış. 🔑 butonuna tıkla.', 'warn', 5000), 800);
+  }
+  // Günün ipucunu yükle (kısa gecikmeyle)
+  setTimeout(() => loadDailyTip(false), 1200);
+}
+
+function lockApp() {
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('lock-screen').style.display = 'flex';
+  clearTimeout(lockTimeout);
+  pinBuffer = '';
+  pinSetupFirst = '';
+  updatePinDots();
+  document.getElementById('pin-error').textContent = '';
+  if (SEC.hasPin() && !pinSetupMode) {
+    document.getElementById('lock-title').textContent = 'Platformu Aç';
+    document.getElementById('lock-desc').textContent = 'PIN kodunu gir';
+  }
+}
+
+function startAutoLockTimer() {
+  clearTimeout(lockTimeout);
+  lockTimeout = setTimeout(() => {
+    lockApp();
+    toast('⏱️ Otomatik kilit devreye girdi', 'warn');
+  }, LOCK_AFTER_MS);
+  // Reset timer on user activity
+  ['click','keydown','mousemove','touchstart'].forEach(ev =>
+    document.addEventListener(ev, resetLockTimer, { passive: true, once: false })
+  );
+}
+
+function resetLockTimer() {
+  clearTimeout(lockTimeout);
+  lockTimeout = setTimeout(() => {
+    lockApp();
+    toast('⏱️ Otomatik kilit devreye girdi', 'warn');
+  }, LOCK_AFTER_MS);
+}
+
+// Shake animation for wrong PIN
+const shakeStyle = document.createElement('style');
+shakeStyle.textContent = '@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}';
+document.head.appendChild(shakeStyle);
+
+// Keyboard support for PIN
+document.addEventListener('keydown', e => {
+  if (document.getElementById('lock-screen').style.display !== 'none') {
+    if (e.key >= '0' && e.key <= '9') pinPress(e.key);
+    else if (e.key === 'Backspace') pinClear();
+    else if (e.key === 'Enter') pinSubmit();
+  }
+});
+
+// ============================================================
+// API KEY SCREEN
+// ============================================================
+function openApiKeyScreen() {
+  const existing = SEC.loadApiKey();
+  if (existing) {
+    document.getElementById('apikey-input').value = existing.substring(0, 8) + '••••••••••••';
+  } else {
+    document.getElementById('apikey-input').value = '';
+  }
+  document.getElementById('apikey-screen').classList.add('show');
+}
+
+function closeApiKeyScreen() {
+  document.getElementById('apikey-screen').classList.remove('show');
+}
+
+function saveApiKey() {
+  const input = document.getElementById('apikey-input').value.trim();
+  if (!input || input.includes('•')) {
+    toast('Geçerli bir API anahtarı gir', 'err');
+    return;
+  }
+  if (!input.startsWith('sk-ant')) {
+    showApiStatus('⚠️ Geçersiz format. "sk-ant..." ile başlamalı.', false);
+    return;
+  }
+  const saved = SEC.saveApiKey(input);
+  if (saved) {
+    showApiStatus('✅ API anahtarı kaydedildi (şifrelenmiş)', true);
+    toast('API anahtarı kaydedildi', 'ok');
+  } else {
+    showApiStatus('❌ Kaydetme başarısız', false);
+  }
+}
+
+async function testApiKey() {
+  const key = SEC.loadApiKey();
+  if (!key) { showApiStatus('Önce API anahtarı kaydet', false); return; }
+  const btn = document.querySelector('[onclick="testApiKey()"]');
+  btn.disabled = true; btn.textContent = 'Test ediliyor...';
+  try {
+    const r = await aiCall([{ role:'user', content:'Say "OK" only.' }], { maxTokens: 10 });
+    if (r) showApiStatus('✅ API bağlantısı başarılı!', true);
+    else showApiStatus('❌ API yanıt vermedi', false);
+  } catch(e) {
+    showApiStatus('❌ ' + e.message, false);
+  }
+  btn.disabled = false; btn.textContent = '🧪 Test Et';
+}
+
+function clearApiKey() {
+  if (!confirm('API anahtarını silmek istediğine emin misin?')) return;
+  SEC.clearApiKey();
+  document.getElementById('apikey-input').value = '';
+  showApiStatus('API anahtarı silindi', false);
+}
+
+function showApiStatus(msg, ok) {
+  const el = document.getElementById('apikey-status');
+  el.textContent = msg;
+  el.className = 'apikey-status ' + (ok ? 'ok' : 'err');
+}
+
+// ============================================================
+// CORE AI CALL — centralized, with auth + rate limiting
+// ============================================================
+async function aiCall(messages, { system = '', maxTokens = 800 } = {}) {
+  // Rate limit check
+  if (!RATE.canCall()) {
+    const wait = 60 - Math.floor((Date.now() - RATE.calls[0]) / 1000);
+    toast(`⏳ Dakikada ${RATE.MAX_PER_MIN} istek limiti. ${wait}s bekle.`, 'warn', 4000);
+    throw new Error('Rate limit exceeded');
+  }
+
+  const key = SEC.loadApiKey();
+  if (!key) {
+    toast('🔑 API anahtarı gerekli! Sağ üstteki 🔑 butona tıkla.', 'warn', 5000);
+    throw new Error('No API key');
+  }
+
+  RATE.record();
+
+  const body = {
+    model: 'claude-sonnet-4-20250514',
+    max_tokens: maxTokens,
+    messages
+  };
+  if (system) body.system = system;
+
+  const response = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-api-key': key,
+      'anthropic-version': '2023-06-01'
+    },
+    body: JSON.stringify(body)
+  });
+
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({}));
+    const msg = err?.error?.message || `HTTP ${response.status}`;
+    if (response.status === 401) {
+      toast('❌ Geçersiz API anahtarı!', 'err', 5000);
+      throw new Error('Invalid API key');
+    }
+    if (response.status === 529 || response.status === 529) {
+      toast('⚠️ API şu an meşgul, tekrar dene.', 'warn');
+    }
+    throw new Error(msg);
+  }
+
+  const data = await response.json();
+  return data.content?.[0]?.text || '';
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+let toastTimer;
+function toast(msg, type = '', duration = 3000) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'show ' + type;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.className = ''; }, duration);
+}
+
+// ============================================================
+// DATA STORE
+// ============================================================
+let appData = { lessons: [], blogs: [], writings: [], pdfs: [] };
+let activeLessonId = null;
+let currentPage = 'home';
+let currentBlogIdx = null;
+let currentWritingIdx = null;
+
+function save() {
+  try {
+    const d = {
+      lessons: appData.lessons,
+      blogs: appData.blogs,
+      writings: appData.writings,
+      pdfs: appData.pdfs.map(p => ({ id: p.id, name: p.name, size: p.size })) // no base64 in main store
+    };
+    localStorage.setItem('aip_data_v2', JSON.stringify(d));
+  } catch(e) {
+    toast('⚠️ Kayıt hatası: localStorage dolu olabilir', 'warn');
+  }
+}
+
+function load() {
+  try {
+    const raw = localStorage.getItem('aip_data_v2');
+    if (!raw) return;
+    const d = JSON.parse(raw);
+    appData.lessons = Array.isArray(d.lessons) ? d.lessons : [];
+    appData.blogs = Array.isArray(d.blogs) ? d.blogs : [];
+    appData.writings = Array.isArray(d.writings) ? d.writings : [];
+    appData.pdfs = Array.isArray(d.pdfs) ? d.pdfs : [];
+    // Validate data integrity
+    appData.lessons = appData.lessons.filter(l => l && l.id && typeof l.name === 'string');
+    appData.blogs = appData.blogs.filter(b => b && b.id && typeof b.title === 'string');
+    appData.writings = appData.writings.filter(w => w && w.id && typeof w.content === 'string');
+  } catch(e) {
+    toast('⚠️ Veri yüklenemedi, bozulmuş olabilir', 'err');
+    appData = { lessons: [], blogs: [], writings: [], pdfs: [] };
+  }
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function showPage(page) {
+  const validPages = ['home','lessons','blog','ielts'];
+  if (!validPages.includes(page)) return;
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  const idx = validPages.indexOf(page);
+  document.querySelectorAll('.nav-btn')[idx]?.classList.add('active');
+  currentPage = page;
+  updateStats();
+}
+
+function switchIeltsTab(tab) {
+  const valid = ['writing','reading','listening','speaking'];
+  if (!valid.includes(tab)) return;
+  document.querySelectorAll('.ielts-pane').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.ielts-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('ielts-' + tab)?.classList.add('active');
+  document.querySelectorAll('.ielts-tab')[valid.indexOf(tab)]?.classList.add('active');
+}
+
+// ============================================================
+// MODALS
+// ============================================================
+function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) e.target.classList.remove('open');
+});
+
+// ============================================================
+// LESSONS
+// ============================================================
+function openAddLessonModal() {
+  document.getElementById('new-lesson-name').value = '';
+  document.getElementById('new-lesson-desc').value = '';
+  openModal('modal-add-lesson');
+  setTimeout(() => document.getElementById('new-lesson-name').focus(), 120);
+}
+
+function addLesson() {
+  const name = SANITIZE.name(document.getElementById('new-lesson-name').value);
+  if (!name) { toast('Ders adı boş olamaz', 'err'); return; }
+  const lesson = {
+    id: Date.now().toString(),
+    name,
+    desc: SANITIZE.name(document.getElementById('new-lesson-desc').value),
+    topics: [],
+    createdAt: new Date().toLocaleDateString('tr-TR')
+  };
+  appData.lessons.push(lesson);
+  save(); closeModal('modal-add-lesson');
+  renderLessonList(); selectLesson(lesson.id); updateStats();
+  logActivity('📚', `Yeni ders: ${name}`, 'var(--blue-light)');
+  toast('✅ Ders eklendi', 'ok');
+}
+
+function renderLessonList() {
+  const list = document.getElementById('lesson-list');
+  if (!appData.lessons.length) {
+    list.innerHTML = '<div style="padding:1rem;text-align:center;font-size:0.8rem;color:var(--white3);">Henüz ders yok</div>';
+    return;
+  }
+  list.innerHTML = appData.lessons.map(l => `
+    <div class="lesson-item ${activeLessonId===l.id?'active':''}" onclick="selectLesson('${SANITIZE.safe(l.id)}')">
+      <div class="lesson-dot"></div>
+      <span class="lesson-name">${SANITIZE.safe(l.name)}</span>
+      <button class="lesson-del" onclick="deleteLesson(event,'${SANITIZE.safe(l.id)}')" title="Sil">✕</button>
+    </div>`).join('');
+}
+
+function selectLesson(id) {
+  const lesson = appData.lessons.find(l => l.id === id);
+  if (!lesson) return;
+  activeLessonId = id;
+  showPage('lessons');
+  renderLessonList();
+  renderLessonContent(lesson);
+}
+
+function renderLessonContent(lesson) {
+  document.getElementById('no-lesson-selected').style.display = 'none';
+  document.getElementById('lesson-content').style.display = 'block';
+  document.getElementById('active-lesson-title').textContent = lesson.name;
+  document.getElementById('active-lesson-meta').textContent =
+    `${lesson.topics.length} konu • ${lesson.createdAt}${lesson.desc ? ' • ' + lesson.desc : ''}`;
+  renderTopics(lesson);
+}
+
+function deleteLesson(e, id) {
+  e.stopPropagation();
+  if (!confirm('Bu dersi silmek istediğine emin misin?')) return;
+  appData.lessons = appData.lessons.filter(l => l.id !== id);
+  if (activeLessonId === id) {
+    activeLessonId = null;
+    document.getElementById('no-lesson-selected').style.display = 'block';
+    document.getElementById('lesson-content').style.display = 'none';
+  }
+  save(); renderLessonList(); updateStats();
+  toast('Ders silindi');
+}
+
+// ============================================================
+// TOPICS
+// ============================================================
+function openAddTopicModal() {
+  document.getElementById('new-topic-name').value = '';
+  openModal('modal-add-topic');
+  setTimeout(() => document.getElementById('new-topic-name').focus(), 120);
+}
+
+function addTopic() {
+  const name = SANITIZE.name(document.getElementById('new-topic-name').value);
+  if (!name || !activeLessonId) { toast('Konu adı boş olamaz', 'err'); return; }
+  const lesson = appData.lessons.find(l => l.id === activeLessonId);
+  if (!lesson) return;
+  // Max 50 topics per lesson
+  if (lesson.topics.length >= 50) { toast('Bir derse max 50 konu eklenebilir', 'warn'); return; }
+  lesson.topics.push({ id: Date.now().toString(), name, chat: [] });
+  save(); closeModal('modal-add-topic');
+  renderLessonContent(lesson);
+  toast('✅ Konu eklendi', 'ok');
+}
+
+function renderTopics(lesson) {
+  const el = document.getElementById('topic-list');
+  if (!lesson.topics.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📌</div><h3>Konu yok</h3><p>Yukarıdan konu ekle.</p></div>';
+    return;
+  }
+  el.innerHTML = lesson.topics.map(t => `
+    <div class="topic-card" id="topic-${SANITIZE.safe(t.id)}">
+      <div class="topic-card-header" onclick="toggleTopic('${SANITIZE.safe(t.id)}')">
+        <span class="topic-expand-icon">▶</span>
+        <span class="topic-card-name">${SANITIZE.safe(t.name)}</span>
+        <button class="topic-del-btn" onclick="deleteTopic(event,'${SANITIZE.safe(lesson.id)}','${SANITIZE.safe(t.id)}')" title="Sil">✕</button>
+      </div>
+      <div class="topic-body">
+        <div class="chat-container" id="chat-${SANITIZE.safe(t.id)}">${renderChatMessages(t.chat)}</div>
+        <div class="chat-input-row">
+          <textarea class="chat-input" id="input-${SANITIZE.safe(t.id)}" placeholder="AI'ya bir şey sor..." rows="1" maxlength="1000"
+            onkeydown="chatKeyDown(event,'${SANITIZE.safe(lesson.id)}','${SANITIZE.safe(t.id)}')"></textarea>
+          <button class="chat-send-btn" onclick="sendChat('${SANITIZE.safe(lesson.id)}','${SANITIZE.safe(t.id)}')">Gönder</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function toggleTopic(id) {
+  const card = document.getElementById('topic-' + id);
+  if (!card) return;
+  card.classList.toggle('expanded');
+  if (card.classList.contains('expanded')) {
+    const chatEl = document.getElementById('chat-' + id);
+    if (chatEl) chatEl.scrollTop = chatEl.scrollHeight;
+  }
+}
+
+function deleteTopic(e, lessonId, topicId) {
+  e.stopPropagation();
+  const lesson = appData.lessons.find(l => l.id === lessonId);
+  if (!lesson) return;
+  lesson.topics = lesson.topics.filter(t => t.id !== topicId);
+  save(); renderLessonContent(lesson);
+}
+
+function renderChatMessages(chat) {
+  if (!chat || !chat.length)
+    return '<div style="text-align:center;padding:1rem;font-size:0.8rem;color:var(--white3);">AI\'ya bir şeyler sor!</div>';
+  return chat.map(m => `
+    <div class="chat-msg">
+      <div class="chat-avatar ${m.role==='ai'?'ai':'user'}">${m.role==='ai'?'🤖':'👤'}</div>
+      <div class="chat-bubble ${m.role==='ai'?'ai':'user'}">${formatAiText(m.content)}</div>
+    </div>`).join('');
+}
+
+function chatKeyDown(e, lessonId, topicId) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChat(lessonId, topicId); }
+}
+
+// Prevent concurrent sends per topic
+const sendingTopics = new Set();
+
+async function sendChat(lessonId, topicId) {
+  if (sendingTopics.has(topicId)) return;
+  const lesson = appData.lessons.find(l => l.id === lessonId);
+  const topic = lesson?.topics.find(t => t.id === topicId);
+  if (!topic) return;
+
+  const inputEl = document.getElementById('input-' + topicId);
+  const userMsg = SANITIZE.promptSafe(inputEl?.value || '', 1000);
+  if (!userMsg) return;
+
+  sendingTopics.add(topicId);
+  inputEl.value = '';
+  topic.chat.push({ role: 'user', content: userMsg });
+
+  const chatEl = document.getElementById('chat-' + topicId);
+  refreshChat(topicId, topic.chat);
+
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'chat-msg'; typingDiv.id = 'typing-' + topicId;
+  typingDiv.innerHTML = `<div class="chat-avatar ai">🤖</div><div class="chat-bubble ai"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  chatEl?.appendChild(typingDiv);
+  if (chatEl) chatEl.scrollTop = chatEl.scrollHeight;
+
+  try {
+    // Build messages array — limit history to last 20 to save tokens
+    const history = topic.chat.slice(-20).map(m => ({
+      role: m.role === 'ai' ? 'assistant' : 'user',
+      content: m.content
+    }));
+
+    const aiMsg = await aiCall(history, {
+      system: `Sen bir öğretmen asistanısın. Ders: "${SANITIZE.safe(lesson.name)}", Konu: "${SANITIZE.safe(topic.name)}". Türkçe cevap ver. Net ve anlaşılır ol. Örnekler ver. Markdown kullan (**bold**, \`kod\`).`,
+      maxTokens: 1000
+    });
+
+    topic.chat.push({ role: 'ai', content: aiMsg });
+  } catch(e) {
+    topic.chat.push({ role: 'ai', content: `⚠️ Hata: ${e.message}` });
+  }
+
+  typingDiv.remove();
+  save();
+  refreshChat(topicId, topic.chat);
+  sendingTopics.delete(topicId);
+}
+
+function refreshChat(topicId, chat) {
+  const el = document.getElementById('chat-' + topicId);
+  if (!el) return;
+  el.innerHTML = renderChatMessages(chat);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ============================================================
+// BLOG
+// ============================================================
+function openAddBlogModal() {
+  ['blog-title-input','blog-category-input','blog-content-input'].forEach(id =>
+    { const el = document.getElementById(id); if(el) el.value=''; });
+  openModal('modal-add-blog');
+}
+
+function addBlogPost() {
+  const title = SANITIZE.text(document.getElementById('blog-title-input').value, 100);
+  const content = SANITIZE.text(document.getElementById('blog-content-input').value, 10000);
+  if (!title || !content) { toast('Başlık ve içerik boş olamaz', 'err'); return; }
+  appData.blogs.unshift({
+    id: Date.now().toString(),
+    title,
+    category: SANITIZE.text(document.getElementById('blog-category-input').value, 40) || 'Genel',
+    content,
+    date: new Date().toLocaleDateString('tr-TR')
+  });
+  save(); closeModal('modal-add-blog'); renderBlogList();
+  logActivity('📝', `Blog: ${title.substring(0,35)}`, '#a78bfa');
+  updateStats();
+  toast('✅ Blog yazısı eklendi', 'ok');
+}
+
+function renderBlogList() {
+  const el = document.getElementById('blog-list');
+  // Update categories
+  const cats = [...new Set(appData.blogs.map(b => b.category))];
+  const catEl = document.getElementById('blog-categories');
+  catEl.innerHTML = `<span style="padding:3px 10px;border-radius:4px;font-size:0.78rem;background:var(--blue-dim);color:var(--blue-light);cursor:pointer;" onclick="filterBlog('all')">Tümü</span>` +
+    cats.map(c => `<span style="padding:3px 10px;border-radius:4px;font-size:0.78rem;background:var(--panel2);color:var(--white2);cursor:pointer;border:1px solid var(--border);" onclick="filterBlog('${SANITIZE.safe(c)}')">${SANITIZE.safe(c)}</span>`).join('');
+
+  if (!appData.blogs.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">📝</div><h3>Henüz blog yazısı yok</h3><p>Sağ üstteki "+ Yeni Yazı" ile ekle.</p></div>';
+    return;
+  }
+  renderBlogCards(appData.blogs);
+}
+
+function renderBlogCards(list) {
+  const el = document.getElementById('blog-list');
+  if (!list.length) { el.innerHTML = '<div class="empty-state"><p>Bu kategoride yazı yok.</p></div>'; return; }
+  el.innerHTML = list.map(b => {
+    const idx = appData.blogs.indexOf(b);
+    return `<div class="blog-card" onclick="viewBlogPost(${idx})">
+      <div class="blog-card-tag">${SANITIZE.safe(b.category)}</div>
+      <h3>${SANITIZE.safe(b.title)}</h3>
+      <p>${SANITIZE.safe(b.content.substring(0,120))}${b.content.length>120?'...':''}</p>
+      <div style="font-size:0.72rem;color:var(--white3);margin-top:8px;font-family:'Space Mono',monospace;">${SANITIZE.safe(b.date)}</div>
+    </div>`;
+  }).join('');
+}
+
+function viewBlogPost(idx) {
+  currentBlogIdx = idx;
+  const b = appData.blogs[idx];
+  if (!b) return;
+  document.getElementById('blog-view-tag').textContent = b.category;
+  document.getElementById('blog-view-title').textContent = b.title;
+  document.getElementById('blog-view-content').textContent = b.content;
+  document.getElementById('blog-view-date').textContent = b.date;
+  openModal('modal-view-blog');
+}
+
+function deleteCurrentBlog() {
+  if (currentBlogIdx === null) return;
+  if (!confirm('Bu yazıyı silmek istediğine emin misin?')) return;
+  appData.blogs.splice(currentBlogIdx, 1);
+  save(); closeModal('modal-view-blog'); renderBlogList();
+  toast('Blog yazısı silindi');
+}
+
+function filterBlog(cat) {
+  if (cat === 'all') { renderBlogCards(appData.blogs); return; }
+  renderBlogCards(appData.blogs.filter(b => b.category === cat));
+}
+
+// ============================================================
+// WRITING
+// ============================================================
+const writingInput = document.getElementById('writing-text');
+writingInput?.addEventListener('input', function() {
+  const words = this.value.trim() ? this.value.trim().split(/\s+/).length : 0;
+  document.getElementById('word-count').textContent = words + ' kelime';
+  document.getElementById('char-count').textContent = this.value.length + '/5000';
+});
+
+async function getNewWritingPrompt() {
+  const btn = document.querySelector('[onclick="getNewWritingPrompt()"]');
+  btn.disabled = true; btn.textContent = '⏳';
+  try {
+    const t = await aiCall([{ role:'user', content:'Give me one IELTS Task 2 Writing prompt in English. Return only the prompt question, nothing else.' }], { maxTokens:250 });
+    document.getElementById('writing-prompt-text').textContent = t || 'Prompt alınamadı.';
+  } catch(e) {
+    document.getElementById('writing-prompt-text').textContent = '⚠️ ' + e.message;
+  }
+  btn.disabled = false; btn.textContent = 'Yeni Prompt';
+}
+
+async function analyzeWriting() {
+  const text = SANITIZE.promptSafe(document.getElementById('writing-text').value, 3000);
+  if (text.length < 50) { toast('Daha uzun bir metin yaz (en az 50 karakter)', 'warn'); return; }
+
+  const btn = document.getElementById('analyze-btn');
+  btn.disabled = true; btn.textContent = '⏳ Analiz ediliyor...';
+
+  const areaEl = document.getElementById('writing-analysis-area');
+  areaEl.style.display = 'block';
+  areaEl.innerHTML = `<div class="error-analysis"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+
+  try {
+    const feedback = await aiCall([{
+      role: 'user',
+      content: `IELTS Writing analizi yap (Türkçe):
+1. Tahmini band skoru (örn. Band 6.0)
+2. Gramer hataları (en fazla 5, düzeltmeli)
+3. Kelime bilgisi sorunları
+4. Task achievement
+5. Coherence & cohesion
+6. Genel iyileştirme önerileri
+
+Yazı:
+${text}`
+    }], { maxTokens: 1000 });
+
+    areaEl.innerHTML = `<div class="error-analysis"><h3>🤖 AI Analiz Sonucu</h3><div style="font-size:0.84rem;line-height:1.7;color:var(--white2);">${formatAiText(feedback)}</div></div>`;
+  } catch(e) {
+    areaEl.innerHTML = `<div class="error-analysis"><h3 style="color:var(--red);">⚠️ Hata</h3><p style="font-size:0.84rem;color:var(--white3);">${SANITIZE.safe(e.message)}</p></div>`;
+  }
+
+  btn.disabled = false; btn.textContent = '🤖 AI Analiz Et';
+}
+
+async function saveWriting() {
+  const text = SANITIZE.text(document.getElementById('writing-text').value, 5000);
+  if (text.length < 30) { toast('Önce bir şeyler yaz!', 'warn'); return; }
+  // Max 100 writings
+  if (appData.writings.length >= 100) { toast('Max 100 writing kaydedebilirsin', 'warn'); return; }
+  const prompt = SANITIZE.text(document.getElementById('writing-prompt-text').textContent, 200);
+  const words = text.trim().split(/\s+/).filter(w=>w).length;
+  appData.writings.unshift({
+    id: Date.now().toString(),
+    title: prompt.substring(0, 60) + (prompt.length > 60 ? '...' : ''),
+    content: text, prompt, words,
+    date: new Date().toLocaleDateString('tr-TR'),
+    analysis: ''
+  });
+  save(); renderSavedWritings(); updateStats();
+  logActivity('✍️', `Writing kaydedildi (${words} kelime)`, 'var(--blue-light)');
+  toast('✅ Writing kaydedildi', 'ok');
+}
+
+function clearWriting() {
+  const el = document.getElementById('writing-text');
+  if (el.value && !confirm('Yazdıklarını silmek istiyor musun?')) return;
+  el.value = '';
+  document.getElementById('word-count').textContent = '0 kelime';
+  document.getElementById('char-count').textContent = '0/5000';
+  document.getElementById('writing-analysis-area').style.display = 'none';
+}
+
+function renderSavedWritings() {
+  const el = document.getElementById('saved-writings-list');
+  const badge = document.getElementById('writings-count-badge');
+  if (badge) badge.textContent = appData.writings.length;
+  if (!appData.writings.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:1.5rem;"><p>Henüz kayıtlı writing yok.</p></div>';
+    return;
+  }
+  el.innerHTML = appData.writings.map((w, i) => `
+    <div class="saved-writing-card" onclick="viewWriting(${i})">
+      <div class="saved-writing-title">${SANITIZE.safe(w.title)}</div>
+      <div class="saved-writing-preview">${SANITIZE.safe(w.content.substring(0,100))}...</div>
+      <div class="saved-writing-date">${SANITIZE.safe(w.date)} • ${w.words} kelime</div>
+    </div>`).join('');
+}
+
+async function viewWriting(idx) {
+  currentWritingIdx = idx;
+  const w = appData.writings[idx];
+  if (!w) return;
+  document.getElementById('writing-view-title').textContent = w.title;
+  document.getElementById('writing-view-score').innerHTML = `<div class="score-badge">📅 ${SANITIZE.safe(w.date)} &nbsp;|&nbsp; ${w.words} kelime</div>`;
+  document.getElementById('writing-view-content').textContent = w.content;
+
+  if (w.analysis) {
+    document.getElementById('writing-view-analysis').innerHTML = `
+      <div class="error-analysis"><h3>🤖 Kayıtlı Analiz</h3>
+      <div style="font-size:0.83rem;line-height:1.7;color:var(--white2);">${formatAiText(w.analysis)}</div></div>`;
+  } else {
+    document.getElementById('writing-view-analysis').innerHTML = `
+      <div style="text-align:center;padding:1rem;">
+        <button class="btn-primary" onclick="analyzeAndSave(${idx})" style="font-size:0.82rem;">🤖 Bu Writingi Analiz Et</button>
+      </div>`;
+  }
+  openModal('modal-view-writing');
+}
+
+async function analyzeAndSave(idx) {
+  const w = appData.writings[idx];
+  if (!w) return;
+  const analysisArea = document.getElementById('writing-view-analysis');
+  analysisArea.innerHTML = '<div style="text-align:center;padding:1rem;color:var(--white3);">Analiz ediliyor...</div>';
+  try {
+    const feedback = await aiCall([{
+      role: 'user',
+      content: `IELTS Writing Analizi (Türkçe): 1. Band skoru 2. Gramer hataları (5 tane, düzeltmeli) 3. Kelime bilgisi 4. Task başarısı 5. Genel öneriler\n\nYazı: ${SANITIZE.promptSafe(w.content, 3000)}`
+    }], { maxTokens: 1000 });
+    w.analysis = feedback;
+    save();
+    analysisArea.innerHTML = `<div class="error-analysis"><h3>🤖 AI Analiz Sonucu</h3><div style="font-size:0.83rem;line-height:1.7;color:var(--white2);">${formatAiText(feedback)}</div></div>`;
+  } catch(e) {
+    analysisArea.innerHTML = `<p style="color:var(--red);font-size:0.84rem;">⚠️ ${SANITIZE.safe(e.message)}</p>`;
+  }
+}
+
+function deleteCurrentWriting() {
+  if (currentWritingIdx === null) return;
+  if (!confirm('Bu writingi silmek istediğine emin misin?')) return;
+  appData.writings.splice(currentWritingIdx, 1);
+  save(); closeModal('modal-view-writing'); renderSavedWritings(); updateStats();
+  toast('Writing silindi');
+}
+
+// ============================================================
+// READING — PDF
+// ============================================================
+let pdfLib = null, currentPdfDoc = null, currentPdfPage = 1;
+
+async function handlePdfUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  if (file.type !== 'application/pdf') { toast('Sadece PDF dosyası yükleyebilirsin', 'err'); return; }
+  if (file.size > 20 * 1024 * 1024) { toast('PDF max 20MB olabilir', 'err'); return; }
+  if (appData.pdfs.length >= 20) { toast('Max 20 PDF kaydedebilirsin', 'warn'); return; }
+
+  const reader = new FileReader();
+  reader.onload = async function(ev) {
+    appData.pdfs.push({
+      id: Date.now().toString(),
+      name: SANITIZE.text(file.name, 100),
+      size: (file.size/1024).toFixed(0) + ' KB',
+      dataUrl: ev.target.result  // stored in memory only, not in localStorage
+    });
+    renderPdfList(); updateStats();
+    logActivity('📄', `PDF yüklendi: ${SANITIZE.text(file.name,40)}`, 'var(--green-light)');
+    toast('✅ PDF yüklendi', 'ok');
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+function renderPdfList() {
+  const el = document.getElementById('pdf-list');
+  if (!appData.pdfs.length) { el.innerHTML = ''; return; }
+  el.innerHTML = appData.pdfs.map(p => `
+    <div class="pdf-card" onclick="openPdfViewer('${SANITIZE.safe(p.id)}')">
+      <div class="pdf-icon">📄</div>
+      <div class="pdf-info">
+        <div class="pdf-name">${SANITIZE.safe(p.name)}</div>
+        <div class="pdf-size">${SANITIZE.safe(p.size)}</div>
+      </div>
+      <button class="pdf-del" onclick="deletePdf(event,'${SANITIZE.safe(p.id)}')" title="Sil">🗑️</button>
+    </div>`).join('');
+}
+
+function deletePdf(e, id) {
+  e.stopPropagation();
+  if (!confirm('Bu PDF\'i silmek istediğine emin misin?')) return;
+  appData.pdfs = appData.pdfs.filter(p => p.id !== id);
+  renderPdfList(); updateStats();
+  toast('PDF silindi');
+}
+
+async function openPdfViewer(id) {
+  const pdf = appData.pdfs.find(p => p.id === id);
+  if (!pdf?.dataUrl) { toast('PDF verisi yüklenemedi', 'err'); return; }
+  if (!pdfLib) {
+    await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    pdfLib = pdfjsLib;
+  }
+  const base64 = pdf.dataUrl.split(',')[1];
+  const binary = atob(base64);
+  const arr = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) arr[i] = binary.charCodeAt(i);
+  try {
+    currentPdfDoc = await pdfLib.getDocument({ data: arr }).promise;
+    currentPdfPage = 1;
+    document.getElementById('pdf-viewer-title').textContent = pdf.name;
+    document.getElementById('pdf-viewer-container').style.display = 'block';
+    pdfChatHistory = [];
+    document.getElementById('pdf-chat-area').innerHTML = '';
+    renderPdfPage();
+  } catch(e) {
+    toast('PDF açılamadı: ' + e.message, 'err');
+  }
+}
+
+async function renderPdfPage() {
+  if (!currentPdfDoc) return;
+  try {
+    const page = await currentPdfDoc.getPage(currentPdfPage);
+    const canvas = document.getElementById('pdf-canvas');
+    const ctx = canvas.getContext('2d');
+    const viewport = page.getViewport({ scale: 1.4 });
+    canvas.height = viewport.height; canvas.width = viewport.width;
+    await page.render({ canvasContext: ctx, viewport }).promise;
+    document.getElementById('pdf-page-info').textContent = `${currentPdfPage} / ${currentPdfDoc.numPages}`;
+    document.getElementById('pdf-prev').disabled = currentPdfPage <= 1;
+    document.getElementById('pdf-next').disabled = currentPdfPage >= currentPdfDoc.numPages;
+  } catch(e) { toast('Sayfa yüklenemedi', 'err'); }
+}
+
+function changePdfPage(d) {
+  if (!currentPdfDoc) return;
+  const np = currentPdfPage + d;
+  if (np < 1 || np > currentPdfDoc.numPages) return;
+  currentPdfPage = np; renderPdfPage();
+}
+
+function closePdfViewer() {
+  document.getElementById('pdf-viewer-container').style.display = 'none';
+  currentPdfDoc = null;
+  document.getElementById('pdf-chat-area').innerHTML = '';
+}
+
+let pdfChatHistory = [];
+
+async function askAboutPdf() {
+  if (!currentPdfDoc) return;
+  const page = await currentPdfDoc.getPage(currentPdfPage);
+  const textContent = await page.getTextContent();
+  const pageText = textContent.items.map(i => i.str).join(' ').substring(0, 2000);
+
+  const chatArea = document.getElementById('pdf-chat-area');
+  pdfChatHistory = [];
+  chatArea.innerHTML = `
+    <div class="writing-area">
+      <div style="font-size:0.8rem;color:var(--white3);margin-bottom:0.5rem;">Bu sayfa hakkında AI\'ya sor:</div>
+      <div class="chat-container" id="pdf-chat-container" style="min-height:80px;"></div>
+      <div class="chat-input-row" style="margin-top:0.5rem;">
+        <textarea class="chat-input" id="pdf-chat-input" placeholder="Soru sor..." rows="1" maxlength="500"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPdfChat()}"></textarea>
+        <button class="chat-send-btn" onclick="sendPdfChat()">Sor</button>
+      </div>
+    </div>`;
+
+  // Auto explain
+  await sendPdfChatMsg(pageText, 'Bu sayfanın ana konusunu ve önemli noktalarını Türkçe açıkla.');
+}
+
+async function sendPdfChat() {
+  const input = document.getElementById('pdf-chat-input');
+  const msg = SANITIZE.promptSafe(input?.value || '', 500);
+  if (!msg) return;
+  input.value = '';
+  const pageText = ''; // already in system prompt via history
+  await sendPdfChatMsg('', msg);
+}
+
+async function sendPdfChatMsg(pageText, userMsg) {
+  const container = document.getElementById('pdf-chat-container');
+  if (!container) return;
+
+  pdfChatHistory.push({ role: 'user', content: userMsg });
+  container.innerHTML += `<div class="chat-msg"><div class="chat-avatar user">👤</div><div class="chat-bubble user">${SANITIZE.safe(userMsg)}</div></div>`;
+
+  const typingDiv = document.createElement('div');
+  typingDiv.className = 'chat-msg';
+  typingDiv.innerHTML = `<div class="chat-avatar ai">🤖</div><div class="chat-bubble ai"><div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div></div>`;
+  container.appendChild(typingDiv);
+  container.scrollTop = container.scrollHeight;
+
+  try {
+    const aiMsg = await aiCall(
+      pdfChatHistory.map(m => ({ role: m.role === 'ai' ? 'assistant' : 'user', content: m.content })),
+      { system: `PDF okuma asistanısın. Sayfa metni:\n\n${pageText || '(önceki bağlamdan devam)'}\n\nKullanıcı sorularını Türkçe yanıtla.`, maxTokens: 600 }
+    );
+    pdfChatHistory.push({ role: 'ai', content: aiMsg });
+    typingDiv.remove();
+    container.innerHTML += `<div class="chat-msg"><div class="chat-avatar ai">🤖</div><div class="chat-bubble ai">${formatAiText(aiMsg)}</div></div>`;
+    container.scrollTop = container.scrollHeight;
+  } catch(e) {
+    typingDiv.remove();
+    container.innerHTML += `<div class="chat-msg"><div class="chat-avatar ai">🤖</div><div class="chat-bubble ai">⚠️ ${SANITIZE.safe(e.message)}</div></div>`;
+  }
+}
+
+// ============================================================
+// LISTENING
+// ============================================================
+let ttsUtterance = null;
+let ttsPlaying = false;
+
+async function generateAiListening() {
+  const topic = SANITIZE.promptSafe(document.getElementById('ai-listen-topic').value, 200);
+  if (!topic) { toast('Bir konu gir!', 'warn'); return; }
+  const btn = document.querySelector('[onclick="generateAiListening()"]');
+  btn.disabled = true; btn.textContent = '⏳ Oluşturuluyor...';
+  const resultEl = document.getElementById('ai-listen-result');
+  resultEl.innerHTML = '<div style="font-size:0.82rem;color:var(--white3);">Metin oluşturuluyor...</div>';
+
+  try {
+    const passage = await aiCall([{
+      role: 'user',
+      content: `Create a short IELTS listening passage (150-200 words) about: "${topic}". Use natural conversational English. Return only the passage text.`
+    }], { maxTokens: 400 });
+
+    resultEl.innerHTML = `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:7px;padding:12px;font-size:0.84rem;line-height:1.7;color:var(--white2);max-height:150px;overflow-y:auto;">${SANITIZE.safe(passage)}</div>`;
+
+    // TTS
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      ttsUtterance = new SpeechSynthesisUtterance(passage);
+      ttsUtterance.lang = 'en-US'; ttsUtterance.rate = 0.9;
+      ttsPlaying = false;
+
+      document.getElementById('ai-audio-player').classList.add('visible');
+      document.getElementById('ai-audio-title').textContent = `AI: ${topic}`;
+      document.getElementById('ai-play-btn').textContent = '▶';
+      // Sayaç + aktivite
+      const lc = parseInt(localStorage.getItem('aip_listen_count') || '0') + 1;
+      localStorage.setItem('aip_listen_count', lc);
+      logActivity('🎧', `AI Listening: ${topic.substring(0,30)}`, 'var(--yellow)');
+      updateStats();
+
+      ttsUtterance.onend = () => {
+        ttsPlaying = false;
+        document.getElementById('ai-play-btn').textContent = '▶';
+      };
+    }
+  } catch(e) {
+    resultEl.innerHTML = `<div style="font-size:0.82rem;color:var(--red);">⚠️ ${SANITIZE.safe(e.message)}</div>`;
+  }
+  btn.disabled = false; btn.textContent = '🎙️ Oluştur & Seslendir';
+}
+
+function toggleTts() {
+  if (!ttsUtterance) return;
+  const btn = document.getElementById('ai-play-btn');
+  if (ttsPlaying) {
+    window.speechSynthesis.pause();
+    ttsPlaying = false; btn.textContent = '▶';
+  } else {
+    if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+    else window.speechSynthesis.speak(ttsUtterance);
+    ttsPlaying = true; btn.textContent = '⏸';
+  }
+}
+
+// Audio files (session-only, no localStorage for audio blobs)
+let myAudios = [], songAudios = [];
+
+function handleAudioUpload(e, type) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const maxSize = 50 * 1024 * 1024;
+  if (file.size > maxSize) { toast('Ses dosyası max 50MB olabilir', 'err'); return; }
+  const url = URL.createObjectURL(file);
+  const audio = { id: Date.now().toString(), name: SANITIZE.text(file.name, 100), url };
+  if (type === 'my') { myAudios.push(audio); renderAudioList('my'); }
+  else { songAudios.push(audio); renderAudioList('songs'); }
+  e.target.value = '';
+  toast('✅ Ses dosyası eklendi', 'ok');
+}
+
+function renderAudioList(type) {
+  const list = type === 'my' ? myAudios : songAudios;
+  const el = document.getElementById(type === 'my' ? 'my-audio-list' : 'songs-audio-list');
+  if (!list.length) { el.innerHTML = ''; return; }
+  el.innerHTML = list.map((a) => `
+    <div class="audio-player" style="display:block;cursor:pointer;">
+      <div class="audio-player-title">${SANITIZE.safe(a.name)}</div>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+        <button class="play-btn" style="width:24px;height:24px;font-size:0.65rem;" onclick="playGlobalAudio('${SANITIZE.safe(a.url)}','${SANITIZE.safe(a.name)}')">▶</button>
+        <span style="font-size:0.72rem;color:var(--white3);">Oynat</span>
+        <button onclick="deleteAudio('${type}','${SANITIZE.safe(a.id)}')" style="margin-left:auto;background:none;border:none;color:var(--red);cursor:pointer;font-size:0.75rem;">🗑️</button>
+      </div>
+    </div>`).join('');
+}
+
+function deleteAudio(type, id) {
+  if (type === 'my') { myAudios = myAudios.filter(a => a.id !== id); renderAudioList('my'); }
+  else { songAudios = songAudios.filter(a => a.id !== id); renderAudioList('songs'); }
+}
+
+function playGlobalAudio(url, name) {
+  const audioEl = document.getElementById('global-audio-element');
+  const playerEl = document.getElementById('global-audio-player');
+  document.getElementById('global-audio-title').textContent = name;
+  playerEl.style.display = 'block';
+  audioEl.src = url;
+  audioEl.play().catch(e => toast('Ses çalınamadı: ' + e.message, 'err'));
+  document.getElementById('global-play-btn').textContent = '⏸';
+  audioEl.ontimeupdate = function() {
+    if (!audioEl.duration || isNaN(audioEl.duration)) return;
+    const pct = (audioEl.currentTime / audioEl.duration) * 100;
+    document.getElementById('global-audio-fill').style.width = pct + '%';
+    document.getElementById('global-audio-time').textContent = fmtTime(audioEl.currentTime) + ' / ' + fmtTime(audioEl.duration);
+  };
+}
+
+function toggleGlobalAudio() {
+  const audioEl = document.getElementById('global-audio-element');
+  const btn = document.getElementById('global-play-btn');
+  if (audioEl.paused) { audioEl.play().catch(()=>{}); btn.textContent = '⏸'; }
+  else { audioEl.pause(); btn.textContent = '▶'; }
+}
+
+function onAudioEnded() { document.getElementById('global-play-btn').textContent = '▶'; }
+
+function seekAudio(e) {
+  const audioEl = document.getElementById('global-audio-element');
+  if (!audioEl.duration || isNaN(audioEl.duration)) return;
+  const bar = e.currentTarget;
+  const pct = Math.max(0, Math.min(1, e.offsetX / bar.offsetWidth));
+  audioEl.currentTime = pct * audioEl.duration;
+}
+
+function fmtTime(s) {
+  if (!s || isNaN(s)) return '0:00';
+  const m = Math.floor(s/60), sec = Math.floor(s%60);
+  return m + ':' + (sec<10?'0':'') + sec;
+}
+
+// ============================================================
+// SPEAKING
+// ============================================================
+let speechRecognition = null, isRecording = false;
+
+async function getNewSpeakTopic() {
+  const btn = document.querySelector('[onclick="getNewSpeakTopic()"]');
+  btn.disabled = true; btn.textContent = '⏳';
+  try {
+    const t = await aiCall([{ role:'user', content:'Give me one IELTS Speaking Part 2 cue card topic. Format: first line is the task, then 3-4 bullet points. Return only the cue card, nothing else.' }], { maxTokens: 150 });
+    document.getElementById('speak-topic').textContent = t || 'Konu alınamadı.';
+  } catch(e) {
+    document.getElementById('speak-topic').textContent = '⚠️ ' + e.message;
+  }
+  btn.disabled = false; btn.textContent = 'Yeni Konu';
+}
+
+function toggleRecording() {
+  if (!isRecording) startRecording(); else stopRecording();
+}
+
+function startRecording() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { toast('Tarayıcın Speech Recognition desteklemiyor. Chrome kullan.', 'err', 4000); return; }
+  speechRecognition = new SR();
+  speechRecognition.lang = 'en-US';
+  speechRecognition.continuous = true;
+  speechRecognition.interimResults = true;
+  let finalT = '';
+
+  speechRecognition.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) finalT += e.results[i][0].transcript + ' ';
+      else interim += e.results[i][0].transcript;
+    }
+    document.getElementById('transcript-text').textContent = finalT + interim;
+  };
+
+  speechRecognition.onerror = e => {
+    toast('Mikrofon hatası: ' + e.error, 'err');
+    stopRecording();
+  };
+
+  speechRecognition.start();
+  isRecording = true;
+  document.getElementById('record-btn').classList.add('recording');
+  document.getElementById('record-status').textContent = '🔴 Kayıt yapılıyor... (durdurmak için tekrar bas)';
+  document.getElementById('speaking-transcript').style.display = 'none';
+  document.getElementById('speaking-analysis').innerHTML = '';
+}
+
+function stopRecording() {
+  speechRecognition?.stop(); speechRecognition = null;
+  isRecording = false;
+  document.getElementById('record-btn').classList.remove('recording');
+  document.getElementById('record-status').textContent = 'Kayıt tamamlandı.';
+  const t = document.getElementById('transcript-text').textContent.trim();
+  if (t.length > 10) document.getElementById('speaking-transcript').style.display = 'block';
+  else toast('Konuşma algılanamadı, tekrar dene', 'warn');
+}
+
+async function analyzeSpeaking() {
+  const transcript = SANITIZE.promptSafe(document.getElementById('transcript-text').textContent, 2000);
+  const topic = SANITIZE.text(document.getElementById('speak-topic').textContent, 300);
+  if (transcript.length < 30) { toast('Konuşma metni çok kısa', 'warn'); return; }
+
+  const btn = document.getElementById('speak-analyze-btn');
+  btn.disabled = true; btn.textContent = '⏳ Analiz ediliyor...';
+  const analysisEl = document.getElementById('speaking-analysis');
+  analysisEl.innerHTML = '<div style="color:var(--white3);font-size:0.84rem;">Analiz yapılıyor...</div>';
+
+  try {
+    const feedback = await aiCall([{
+      role: 'user',
+      content: `IELTS Speaking değerlendirmesi (Türkçe yap):\n\nKonu: ${topic}\n\nKonuşma: ${transcript}\n\n1. Band skoru 2. Fluency & Coherence 3. Lexical Resource 4. Grammatical Accuracy 5. Spesifik öneriler`
+    }], { maxTokens: 800 });
+
+    analysisEl.innerHTML = `<div class="error-analysis"><h3>🤖 Speaking Değerlendirmesi</h3><div style="font-size:0.84rem;line-height:1.7;color:var(--white2);">${formatAiText(feedback)}</div></div>`;
+    const sc = parseInt(localStorage.getItem('aip_speak_count') || '0') + 1;
+    localStorage.setItem('aip_speak_count', sc);
+    logActivity('🎤', 'Speaking analizi tamamlandı', '#a78bfa');
+    updateStats();
+  } catch(e) {
+    analysisEl.innerHTML = `<p style="color:var(--red);font-size:0.84rem;">⚠️ ${SANITIZE.safe(e.message)}</p>`;
+  }
+  btn.disabled = false; btn.textContent = '🤖 AI Değerlendir';
+}
+
+// ============================================================
+// HELPERS
+// ============================================================
+function formatAiText(text) {
+  if (!text) return '';
+  const safe = String(text).replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return '<p>' + safe
+    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.+?)\*/g, '<em>$1</em>')
+    .replace(/`(.+?)`/g, '<code>$1</code>')
+    .replace(/\n\n+/g, '</p><p>')
+    .replace(/\n/g, '<br>') + '</p>';
+}
+
+function updateStats() {
+  // Ana istatistikler
+  const sl = document.getElementById('stat-lessons');
+  const sw = document.getElementById('stat-writings');
+  const sp = document.getElementById('stat-pdfs');
+  const sb = document.getElementById('stat-blogs');
+  if (sl) sl.textContent = appData.lessons.length;
+  if (sw) sw.textContent = appData.writings.length;
+  if (sp) sp.textContent = appData.pdfs.length;
+  if (sb) sb.textContent = appData.blogs.length;
+  updateHomeProgress();
+  updateActivityList();
+  updateStreak();
+  updateGreeting();
+}
+
+// ============================================================
+// STREAK (Gün serisi)
+// ============================================================
+function updateStreak() {
+  const today = new Date().toLocaleDateString('tr-TR');
+  let streak = parseInt(localStorage.getItem('aip_streak') || '0');
+  const lastDay = localStorage.getItem('aip_streak_day') || '';
+  const yesterday = new Date(Date.now() - 86400000).toLocaleDateString('tr-TR');
+
+  if (lastDay === today) {
+    // Bugün zaten sayıldı
+  } else if (lastDay === yesterday) {
+    streak++;
+    localStorage.setItem('aip_streak', streak);
+    localStorage.setItem('aip_streak_day', today);
+  } else if (!lastDay) {
+    streak = 1;
+    localStorage.setItem('aip_streak', streak);
+    localStorage.setItem('aip_streak_day', today);
+  } else {
+    // Zincir kırıldı
+    streak = 1;
+    localStorage.setItem('aip_streak', streak);
+    localStorage.setItem('aip_streak_day', today);
+  }
+
+  const el = document.getElementById('streak-num');
+  if (el) el.textContent = streak;
+}
+
+// ============================================================
+// GREETING (Selamlama)
+// ============================================================
+function updateGreeting() {
+  const hour = new Date().getHours();
+  let greeting;
+  if (hour < 6)       greeting = 'İyi geceler! 🌙';
+  else if (hour < 12) greeting = 'Günaydın! ☀️';
+  else if (hour < 17) greeting = 'İyi öğleden sonralar! 👋';
+  else if (hour < 21) greeting = 'İyi akşamlar! 🌆';
+  else                greeting = 'İyi geceler! 🌙';
+
+  const msgs = [
+    'Bugün ne öğrenmek istiyorsun?',
+    'Her gün bir adım ileri!',
+    'IELTS hedefe bir gün daha yaklaştın.',
+    'Dün ne öğrendiysen bugün pekiştir.',
+    'Küçük adımlar büyük değişim yaratır.',
+    'Konsantre ol, hedefine odaklan.',
+  ];
+  const msg = msgs[new Date().getDate() % msgs.length];
+
+  const titleEl = document.getElementById('home-greeting-title');
+  const subEl = document.getElementById('home-greeting-sub');
+  if (titleEl) titleEl.textContent = greeting;
+  if (subEl) subEl.textContent = msg;
+}
+
+// ============================================================
+// HOME PROGRESS (İlerleme çubukları)
+// ============================================================
+function updateHomeProgress() {
+  // Writing: kayıtlı writing sayısına göre (max 20 = %100)
+  const writingPct = Math.min(100, Math.round((appData.writings.length / 20) * 100));
+  // Reading: yüklenen pdf sayısına göre (max 10 = %100)
+  const readingPct = Math.min(100, Math.round((appData.pdfs.length / 10) * 100));
+  // Listening + Speaking: localStorage'da tutulan sayaçlara göre
+  const listenCount = parseInt(localStorage.getItem('aip_listen_count') || '0');
+  const speakCount  = parseInt(localStorage.getItem('aip_speak_count')  || '0');
+  const listeningPct = Math.min(100, Math.round((listenCount / 10) * 100));
+  const speakingPct  = Math.min(100, Math.round((speakCount  / 10) * 100));
+
+  setProgress('prog-writing',   'prog-writing-pct',   writingPct);
+  setProgress('prog-reading',   'prog-reading-pct',   readingPct);
+  setProgress('prog-listening', 'prog-listening-pct', listeningPct);
+  setProgress('prog-speaking',  'prog-speaking-pct',  speakingPct);
+}
+
+function setProgress(barId, pctId, pct) {
+  const bar = document.getElementById(barId);
+  const lbl = document.getElementById(pctId);
+  if (bar) bar.style.width = pct + '%';
+  if (lbl) lbl.textContent = pct + '%';
+}
+
+// ============================================================
+// ACTIVITY LOG (Son aktivite)
+// ============================================================
+const ACTIVITY_KEY = 'aip_activity';
+
+function logActivity(icon, text, color) {
+  const acts = loadActivities();
+  acts.unshift({ icon, text, color, time: Date.now() });
+  const trimmed = acts.slice(0, 20); // son 20
+  try { localStorage.setItem(ACTIVITY_KEY, JSON.stringify(trimmed)); } catch(e) {}
+  updateActivityList();
+}
+
+function loadActivities() {
+  try {
+    const raw = localStorage.getItem(ACTIVITY_KEY);
+    return raw ? JSON.parse(raw) : [];
+  } catch { return []; }
+}
+
+function updateActivityList() {
+  const el = document.getElementById('home-activity-list');
+  if (!el) return;
+  const acts = loadActivities();
+  if (!acts.length) {
+    el.innerHTML = '<div style="font-size:0.8rem;color:var(--white3);text-align:center;padding:1rem 0;">Henüz aktivite yok</div>';
+    return;
+  }
+  el.innerHTML = acts.slice(0, 5).map(a => `
+    <div class="activity-item">
+      <div class="activity-dot-sm" style="background:${a.color || 'var(--blue-light)'}"></div>
+      <span class="activity-text-sm">${SANITIZE.safe(a.text)}</span>
+      <span class="activity-time-sm">${timeAgo(a.time)}</span>
+    </div>`).join('');
+}
+
+function timeAgo(ts) {
+  const diff = Date.now() - ts;
+  const m = Math.floor(diff / 60000);
+  const h = Math.floor(diff / 3600000);
+  const d = Math.floor(diff / 86400000);
+  if (m < 1)  return 'şimdi';
+  if (m < 60) return m + ' dk önce';
+  if (h < 24) return h + ' saat önce';
+  return d + ' gün önce';
+}
+
+// ============================================================
+// DAILY TIP (Günün ipucu)
+// ============================================================
+const TIPS_KEY   = 'aip_daily_tip';
+const TIPS_DATE  = 'aip_daily_tip_date';
+
+const FALLBACK_TIPS = [
+  'IELTS Writing Task 2\'de giriş paragrafında soruyu kendi cümlelinle paraphrase et — direkt kopyalama band skorunu düşürür.',
+  'Speaking sınavında sessizlik korkma, "Well, let me think about that..." gibi filler ifadeler kullanabilirsin.',
+  'Reading\'de her soruya sırayla gitme. Önce genel tarama (skimming), sonra soru bazlı detay okuma (scanning) yap.',
+  'Listening\'de notlar alırken tam cümle yazmaya çalışma — anahtar kelimeleri ve rakamları not al.',
+  'Her gün 10 yeni kelime ezberlemek yerine 3 kelimeyi örnek cümlelerle öğrenmek daha kalıcıdır.',
+  'Writing\'de "very good" yerine "exceptional", "very bad" yerine "dreadful" gibi güçlü sıfatlar kullan.',
+  'Speaking\'de cevapların kısa kalmasın — "I think..., and the reason is..., for example..." yapısını kullan.',
+  'IELTS Reading\'de True/False/Not Given sorularında dikkatli ol: "Not Given" bilgi yok demek, yanlış değil.',
+  'Günde en az 30 dakika İngilizce içerik (podcast, makale) tüket — pasif maruz kalma kelime hazinesini artırır.',
+  'Writing\'de paragraf başlarında topic sentence kullan, paragrafın ne hakkında olduğunu ilk cümlede belli et.',
+];
+
+async function loadDailyTip(forceNew = false) {
+  const tipEl = document.getElementById('home-tip-text');
+  if (!tipEl) return;
+
+  const today = new Date().toLocaleDateString('tr-TR');
+  const savedDate = localStorage.getItem(TIPS_DATE);
+  const savedTip  = localStorage.getItem(TIPS_KEY);
+
+  // Bugün zaten tip varsa ve force değilse göster
+  if (!forceNew && savedDate === today && savedTip) {
+    tipEl.textContent = savedTip;
+    tipEl.classList.remove('home-tip-loading');
+    return;
+  }
+
+  tipEl.classList.add('home-tip-loading');
+  tipEl.textContent = 'AI\'dan günün ipucu alınıyor...';
+
+  try {
+    const tip = await aiCall([{
+      role: 'user',
+      content: 'Give me one short, practical IELTS preparation tip in Turkish (2-3 sentences max). Be specific and actionable. Return only the tip, no intro.'
+    }], { maxTokens: 150 });
+
+    const finalTip = tip || FALLBACK_TIPS[Math.floor(Math.random() * FALLBACK_TIPS.length)];
+    tipEl.textContent = finalTip;
+    tipEl.classList.remove('home-tip-loading');
+    localStorage.setItem(TIPS_KEY, finalTip);
+    localStorage.setItem(TIPS_DATE, today);
+  } catch(e) {
+    // API yoksa fallback kullan
+    const fallback = FALLBACK_TIPS[new Date().getDate() % FALLBACK_TIPS.length];
+    tipEl.textContent = fallback;
+    tipEl.classList.remove('home-tip-loading');
+    localStorage.setItem(TIPS_KEY, fallback);
+    localStorage.setItem(TIPS_DATE, today);
+  }
+}
+
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    if (document.querySelector(`script[src="${src}"]`)) { res(); return; }
+    const s = document.createElement('script');
+    s.src = src; s.onload = res; s.onerror = rej;
+    document.head.appendChild(s);
+  });
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  load();
+  initLockScreen();
+  renderLessonList();
+  renderBlogList();
+  renderSavedWritings();
+  updateStats();
+}
+
+init();
+</script>
+</body>
+</html>

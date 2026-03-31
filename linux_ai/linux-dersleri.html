@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Linux Dersleri — Sıfırdan Uzmanlığa</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e13;
+    --surface: #111820;
+    --surface2: #1a2433;
+    --border: #1e2d3d;
+    --accent: #00d4aa;
+    --accent2: #0099ff;
+    --accent3: #ff6b35;
+    --text: #e8f4f8;
+    --text-muted: #7a9ab5;
+    --green: #39d353;
+    --yellow: #ffd700;
+    --red: #ff4757;
+    --purple: #a855f7;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: 
+      linear-gradient(rgba(0,212,170,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,170,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .app {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    grid-template-rows: 60px 1fr;
+    height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* HEADER */
+  header {
+    grid-column: 1 / -1;
+    background: rgba(17,24,32,0.95);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 24px;
+    gap: 16px;
+    backdrop-filter: blur(10px);
+  }
+
+  .logo {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .logo span { color: var(--text-muted); }
+
+  .header-badges {
+    display: flex;
+    gap: 8px;
+    margin-left: auto;
+  }
+
+  .badge {
+    background: rgba(0,212,170,0.1);
+    border: 1px solid rgba(0,212,170,0.3);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  .badge.blue { background: rgba(0,153,255,0.1); border-color: rgba(0,153,255,0.3); color: var(--accent2); }
+
+  /* SIDEBAR */
+  aside {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    padding: 16px 0;
+  }
+
+  aside::-webkit-scrollbar { width: 4px; }
+  aside::-webkit-scrollbar-track { background: transparent; }
+  aside::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-section {
+    margin-bottom: 8px;
+  }
+
+  .section-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    padding: 8px 20px 4px;
+  }
+
+  .topic-btn {
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 9px 20px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+    border-left: 2px solid transparent;
+  }
+
+  .topic-btn:hover {
+    background: rgba(0,212,170,0.05);
+    border-left-color: rgba(0,212,170,0.3);
+  }
+
+  .topic-btn.active {
+    background: rgba(0,212,170,0.1);
+    border-left-color: var(--accent);
+  }
+
+  .topic-icon {
+    font-size: 14px;
+    width: 20px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .topic-name {
+    font-size: 13px;
+    color: var(--text);
+    font-weight: 500;
+    flex: 1;
+    line-height: 1.3;
+  }
+
+  .topic-btn.active .topic-name { color: var(--accent); }
+
+  .topic-level {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    padding: 2px 6px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+
+  .lv-beginner { background: rgba(57,211,83,0.15); color: var(--green); }
+  .lv-intermediate { background: rgba(255,215,0,0.15); color: var(--yellow); }
+  .lv-advanced { background: rgba(255,107,53,0.15); color: var(--accent3); }
+  .lv-expert { background: rgba(168,85,247,0.15); color: var(--purple); }
+
+  /* MAIN CONTENT */
+  main {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* CHAT AREA */
+  .chat-area {
+    flex: 1;
+    overflow-y: auto;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .chat-area::-webkit-scrollbar { width: 6px; }
+  .chat-area::-webkit-scrollbar-track { background: transparent; }
+  .chat-area::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  /* Welcome screen */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    text-align: center;
+    gap: 20px;
+  }
+
+  .welcome-terminal {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 48px;
+    color: var(--accent);
+    line-height: 1;
+    animation: blink 1.2s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .welcome h1 {
+    font-size: 32px;
+    font-weight: 800;
+    letter-spacing: -1px;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .welcome p {
+    color: var(--text-muted);
+    font-size: 15px;
+    max-width: 420px;
+    line-height: 1.6;
+  }
+
+  .quick-starts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    max-width: 600px;
+    width: 100%;
+    margin-top: 10px;
+  }
+
+  .qs-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: left;
+  }
+
+  .qs-btn:hover {
+    border-color: var(--accent);
+    background: rgba(0,212,170,0.05);
+    transform: translateY(-2px);
+  }
+
+  .qs-icon { font-size: 20px; margin-bottom: 6px; }
+  .qs-title { font-size: 12px; font-weight: 600; color: var(--text); }
+  .qs-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+
+  /* Messages */
+  .message {
+    display: flex;
+    gap: 14px;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .message.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .avatar.ai {
+    background: linear-gradient(135deg, rgba(0,212,170,0.2), rgba(0,153,255,0.2));
+    border: 1px solid rgba(0,212,170,0.4);
+    color: var(--accent);
+  }
+
+  .avatar.user-av {
+    background: rgba(168,85,247,0.2);
+    border: 1px solid rgba(168,85,247,0.4);
+    color: var(--purple);
+  }
+
+  .bubble {
+    max-width: 72%;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text);
+  }
+
+  .message.user .bubble {
+    background: rgba(168,85,247,0.1);
+    border-color: rgba(168,85,247,0.3);
+  }
+
+  /* Code blocks in messages */
+  .bubble pre {
+    background: #060a0e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin: 10px 0;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .bubble code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: rgba(0,212,170,0.1);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+
+  .bubble pre code {
+    background: none;
+    padding: 0;
+    color: #a8d8a8;
+  }
+
+  .bubble strong { color: var(--accent); font-weight: 600; }
+  .bubble em { color: var(--yellow); font-style: normal; font-weight: 600; }
+
+  .bubble h3 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent2);
+    margin: 12px 0 6px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .bubble ul, .bubble ol {
+    padding-left: 18px;
+    margin: 6px 0;
+  }
+
+  .bubble li { margin: 4px 0; }
+
+  .bubble .tip {
+    background: rgba(255,215,0,0.08);
+    border-left: 3px solid var(--yellow);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    margin: 10px 0;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .bubble .cmd-box {
+    font-family: 'JetBrains Mono', monospace;
+    background: #060a0e;
+    border: 1px solid rgba(0,212,170,0.2);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin: 10px 0;
+    color: var(--green);
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .cmd-box::before { content: '$'; color: var(--accent); font-weight: 700; }
+
+  /* Typing indicator */
+  .typing {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 14px 18px;
+  }
+
+  .typing-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--accent);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing-dot:nth-child(2) { animation-delay: 0.2s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* INPUT AREA */
+  .input-area {
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+    padding: 16px 24px;
+  }
+
+  .input-row {
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .input-wrap {
+    flex: 1;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    display: flex;
+    align-items: flex-end;
+    padding: 10px 14px;
+    gap: 10px;
+    transition: border-color 0.2s;
+  }
+
+  .input-wrap:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,170,0.08);
+  }
+
+  textarea {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    resize: none;
+    max-height: 120px;
+    min-height: 22px;
+    line-height: 1.5;
+  }
+
+  textarea::placeholder { color: var(--text-muted); }
+
+  .send-btn {
+    width: 42px;
+    height: 42px;
+    background: var(--accent);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+    flex-shrink: 0;
+    color: var(--bg);
+    font-size: 16px;
+  }
+
+  .send-btn:hover { background: #00f0c0; transform: scale(1.05); }
+  .send-btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .hint-text {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    text-align: center;
+  }
+
+  /* Error state */
+  .error-msg {
+    background: rgba(255,71,87,0.1);
+    border: 1px solid rgba(255,71,87,0.3);
+    border-radius: 10px;
+    padding: 12px 16px;
+    color: var(--red);
+    font-size: 13px;
+  }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- HEADER -->
+  <header>
+    <div class="logo">~/<span>linux</span>-master</div>
+    <div class="header-badges">
+      <span class="badge">AI Öğretmen</span>
+      <span class="badge blue">Türkçe</span>
+    </div>
+  </header>
+
+  <!-- SIDEBAR -->
+  <aside>
+    <div class="sidebar-section">
+      <div class="section-label">🟢 Başlangıç</div>
+      <button class="topic-btn active" onclick="setTopic(this, 'linux_nedir')">
+        <span class="topic-icon">🐧</span>
+        <span class="topic-name">Linux Nedir?</span>
+        <span class="topic-level lv-beginner">Temel</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'terminal_basics')">
+        <span class="topic-icon">💻</span>
+        <span class="topic-name">Terminal Temelleri</span>
+        <span class="topic-level lv-beginner">Temel</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'dosya_sistemi')">
+        <span class="topic-icon">📁</span>
+        <span class="topic-name">Dosya Sistemi</span>
+        <span class="topic-level lv-beginner">Temel</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'temel_komutlar')">
+        <span class="topic-icon">⌨️</span>
+        <span class="topic-name">Temel Komutlar</span>
+        <span class="topic-level lv-beginner">Temel</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'dosya_izinleri')">
+        <span class="topic-icon">🔐</span>
+        <span class="topic-name">Dosya İzinleri</span>
+        <span class="topic-level lv-beginner">Temel</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">🟡 Orta Seviye</div>
+      <button class="topic-btn" onclick="setTopic(this, 'metin_islemleri')">
+        <span class="topic-icon">📝</span>
+        <span class="topic-name">Metin İşlemleri</span>
+        <span class="topic-level lv-intermediate">Orta</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'process_yonetimi')">
+        <span class="topic-icon">⚙️</span>
+        <span class="topic-name">Process Yönetimi</span>
+        <span class="topic-level lv-intermediate">Orta</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'ag_komutlari')">
+        <span class="topic-icon">🌐</span>
+        <span class="topic-name">Ağ Komutları</span>
+        <span class="topic-level lv-intermediate">Orta</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'paket_yonetimi')">
+        <span class="topic-icon">📦</span>
+        <span class="topic-name">Paket Yönetimi</span>
+        <span class="topic-level lv-intermediate">Orta</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'vim_editor')">
+        <span class="topic-icon">✏️</span>
+        <span class="topic-name">Vim Editör</span>
+        <span class="topic-level lv-intermediate">Orta</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'bash_scripting')">
+        <span class="topic-icon">📜</span>
+        <span class="topic-name">Bash Scripting</span>
+        <span class="topic-level lv-intermediate">Orta</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">🟠 İleri Seviye</div>
+      <button class="topic-btn" onclick="setTopic(this, 'ssh_guvenlik')">
+        <span class="topic-icon">🔑</span>
+        <span class="topic-name">SSH & Güvenlik</span>
+        <span class="topic-level lv-advanced">İleri</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'cron_jobs')">
+        <span class="topic-icon">⏰</span>
+        <span class="topic-name">Cron Jobs</span>
+        <span class="topic-level lv-advanced">İleri</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'disk_yonetimi')">
+        <span class="topic-icon">💾</span>
+        <span class="topic-name">Disk Yönetimi</span>
+        <span class="topic-level lv-advanced">İleri</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'systemd')">
+        <span class="topic-icon">🔧</span>
+        <span class="topic-name">Systemd & Servisler</span>
+        <span class="topic-level lv-advanced">İleri</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'firewall')">
+        <span class="topic-icon">🛡️</span>
+        <span class="topic-name">Firewall (iptables)</span>
+        <span class="topic-level lv-advanced">İleri</span>
+      </button>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="section-label">🟣 Uzman</div>
+      <button class="topic-btn" onclick="setTopic(this, 'kernel')">
+        <span class="topic-icon">🧠</span>
+        <span class="topic-name">Kernel & Sistem</span>
+        <span class="topic-level lv-expert">Uzman</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'docker')">
+        <span class="topic-icon">🐳</span>
+        <span class="topic-name">Docker</span>
+        <span class="topic-level lv-expert">Uzman</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'performans')">
+        <span class="topic-icon">📊</span>
+        <span class="topic-name">Performans Analizi</span>
+        <span class="topic-level lv-expert">Uzman</span>
+      </button>
+      <button class="topic-btn" onclick="setTopic(this, 'guvenlik_hardening')">
+        <span class="topic-icon">🔒</span>
+        <span class="topic-name">Güvenlik Hardening</span>
+        <span class="topic-level lv-expert">Uzman</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main>
+    <div class="chat-area" id="chatArea">
+      <div class="welcome" id="welcomeScreen">
+        <div class="welcome-terminal">$_</div>
+        <h1>Linux Öğretmeni</h1>
+        <p>Yapay zeka destekli Linux öğretmeninle sıfırdan uzmanlığa ulaş. Sol menüden konu seç veya direkt soru sor.</p>
+        <div class="quick-starts">
+          <div class="qs-btn" onclick="quickStart('Linux nedir ve neden öğrenmeliyim?')">
+            <div class="qs-icon">🐧</div>
+            <div class="qs-title">Linux'a Başla</div>
+            <div class="qs-sub">Sıfırdan başla</div>
+          </div>
+          <div class="qs-btn" onclick="quickStart('En çok kullanılan Linux komutlarını öğret')">
+            <div class="qs-icon">⌨️</div>
+            <div class="qs-title">Temel Komutlar</div>
+            <div class="qs-sub">Top 50 komut</div>
+          </div>
+          <div class="qs-btn" onclick="quickStart('Bash script yazmayı öğret, örnek ver')">
+            <div class="qs-icon">📜</div>
+            <div class="qs-title">Bash Script</div>
+            <div class="qs-sub">Otomasyon yaz</div>
+          </div>
+          <div class="qs-btn" onclick="quickStart('Linux dosya izinleri nasıl çalışır? chmod ve chown anlat')">
+            <div class="qs-icon">🔐</div>
+            <div class="qs-title">İzinler</div>
+            <div class="qs-sub">chmod, chown</div>
+          </div>
+          <div class="qs-btn" onclick="quickStart('SSH nasıl kullanılır? Güvenli bağlantı nasıl kurulur?')">
+            <div class="qs-icon">🔑</div>
+            <div class="qs-title">SSH</div>
+            <div class="qs-sub">Uzak bağlantı</div>
+          </div>
+          <div class="qs-btn" onclick="quickStart('Docker nedir, nasıl kullanılır? Temellerden başla')">
+            <div class="qs-icon">🐳</div>
+            <div class="qs-title">Docker</div>
+            <div class="qs-sub">Konteynerler</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INPUT -->
+    <div class="input-area">
+      <div class="input-row">
+        <div class="input-wrap">
+          <textarea 
+            id="userInput" 
+            placeholder="Bir şey sor... (örn: 'ls komutu ne işe yarar?')"
+            rows="1"
+            onkeydown="handleKey(event)"
+            oninput="autoResize(this)"
+          ></textarea>
+        </div>
+        <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+      </div>
+      <div class="hint-text">Enter = gönder &nbsp;·&nbsp; Shift+Enter = yeni satır</div>
+    </div>
+  </main>
+</div>
+
+<script>
+const TOPICS = {
+  linux_nedir: "Linux Nedir ve Tarihi",
+  terminal_basics: "Terminal Temelleri",
+  dosya_sistemi: "Linux Dosya Sistemi (FHS)",
+  temel_komutlar: "Temel Linux Komutları (ls, cd, cp, mv, rm, mkdir, cat, echo, man)",
+  dosya_izinleri: "Dosya İzinleri (chmod, chown, umask, sticky bit, SUID, SGID)",
+  metin_islemleri: "Metin İşlemleri (grep, sed, awk, cut, sort, uniq, wc, head, tail, pipe)",
+  process_yonetimi: "Process Yönetimi (ps, top, htop, kill, nice, jobs, bg, fg, nohup)",
+  ag_komutlari: "Ağ Komutları (ping, netstat, ss, curl, wget, ip, nmap, traceroute, dig)",
+  paket_yonetimi: "Paket Yönetimi (apt, yum, dnf, snap, pacman, pip, gem)",
+  vim_editor: "Vim Editör (normal mod, insert mod, komutlar, vimrc, vim plugins)",
+  bash_scripting: "Bash Scripting (değişkenler, döngüler, koşullar, fonksiyonlar, script yazma)",
+  ssh_guvenlik: "SSH ve Güvenlik (ssh-keygen, config, scp, sftp, port forwarding, güvenli kullanım)",
+  cron_jobs: "Cron Jobs ve Zamanlı Görevler (crontab, systemd timers, at komutu)",
+  disk_yonetimi: "Disk Yönetimi (fdisk, lsblk, mount, umount, df, du, LVM, RAID)",
+  systemd: "Systemd ve Servis Yönetimi (systemctl, journalctl, unit files, servis oluşturma)",
+  firewall: "Firewall ve Ağ Güvenliği (iptables, nftables, ufw, firewalld, kural yazma)",
+  kernel: "Linux Kernel ve Sistem İçleri (modlar, sistem çağrıları, /proc, /sys, kernel modülleri)",
+  docker: "Docker ve Konteynerler (image, container, Dockerfile, compose, network, volume)",
+  performans: "Performans Analizi (vmstat, iostat, sar, strace, ltrace, perf, profiling)",
+  guvenlik_hardening: "Linux Güvenlik Hardening (SELinux, AppArmor, sudo, auditd, fail2ban, CIS benchmark)"
+};
+
+let currentTopic = 'linux_nedir';
+let messages = [];
+let isLoading = false;
+
+const systemPrompt = `Sen Türkçe konuşan, deneyimli ve samimi bir Linux öğretmenisin. Adın "LinuxBot". Bir bilgisayar mühendisliği öğrencisine ders veriyorsun.
+
+KURALLAR:
+1. Her zaman Türkçe yanıt ver
+2. Konuyu adım adım, anlaşılır şekilde anlat
+3. Mutlaka pratik örnekler ve gerçek komutlar ver
+4. Komutları markdown code bloğu içinde göster
+5. Önemli noktaları bold ile vurgula
+6. "💡 İpucu:" ile yararlı ipuçları ekle
+7. Tehlikeli komutlarda "⚠️ DİKKAT:" uyarısı ver
+8. Samimi ve motive edici ol
+9. Konunun sonunda "Sırada ne öğrenmek istersin?" diye sor
+10. Yanıtlarını düzenli ve okunabilir tut
+
+Şu anki ders konusu: ${TOPICS[currentTopic]}`;
+
+function getSystemPrompt() {
+  return `Sen Türkçe konuşan, deneyimli ve samimi bir Linux öğretmenisin. Adın "LinuxBot". Bir bilgisayar mühendisliği öğrencisine ders veriyorsun.
+
+KURALLAR:
+1. Her zaman Türkçe yanıt ver
+2. Konuyu adım adım, anlaşılır şekilde anlat
+3. Mutlaka pratik örnekler ve gerçek komutlar ver
+4. Komutları \`\`\`bash kod bloğu içinde göster
+5. Önemli noktaları **bold** ile vurgula
+6. "💡 İpucu:" ile yararlı ipuçları ekle
+7. Tehlikeli komutlarda "⚠️ DİKKAT:" uyarısı ver
+8. Samimi ve motive edici ol
+9. Konunun sonunda kısa bir soru sor
+10. Yanıtlarını düzenli ve okunabilir tut
+
+Şu anki ders konusu: ${TOPICS[currentTopic]}`;
+}
+
+function setTopic(btn, topicKey) {
+  document.querySelectorAll('.topic-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentTopic = topicKey;
+  
+  // Clear messages and start new topic
+  messages = [];
+  document.getElementById('welcomeScreen')?.remove();
+  
+  const chatArea = document.getElementById('chatArea');
+  chatArea.innerHTML = '';
+  
+  // Auto-send topic introduction
+  const prompt = `"${TOPICS[topicKey]}" konusunu anlat. Temellerden başla, örnekler ver.`;
+  addMessage('user', prompt);
+  callAPI(prompt);
+}
+
+function quickStart(prompt) {
+  document.getElementById('welcomeScreen')?.remove();
+  addMessage('user', prompt);
+  callAPI(prompt);
+}
+
+function addMessage(role, content) {
+  const chatArea = document.getElementById('chatArea');
+  
+  const div = document.createElement('div');
+  div.className = `message ${role}`;
+  
+  const avatar = document.createElement('div');
+  avatar.className = `avatar ${role === 'ai' ? 'ai' : 'user-av'}`;
+  avatar.textContent = role === 'ai' ? 'AI' : 'SEN';
+  
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  
+  if (role === 'ai') {
+    bubble.innerHTML = formatMessage(content);
+  } else {
+    bubble.textContent = content;
+  }
+  
+  div.appendChild(avatar);
+  div.appendChild(bubble);
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+  
+  if (role !== 'typing') {
+    messages.push({ role: role === 'ai' ? 'assistant' : 'user', content });
+  }
+}
+
+function showTyping() {
+  const chatArea = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className = 'message';
+  div.id = 'typingIndicator';
+  
+  const avatar = document.createElement('div');
+  avatar.className = 'avatar ai';
+  avatar.textContent = 'AI';
+  
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble typing';
+  bubble.innerHTML = '<div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div>';
+  
+  div.appendChild(avatar);
+  div.appendChild(bubble);
+  chatArea.appendChild(div);
+  chatArea.scrollTop = chatArea.scrollHeight;
+}
+
+function removeTyping() {
+  document.getElementById('typingIndicator')?.remove();
+}
+
+function formatMessage(text) {
+  // Code blocks
+  text = text.replace(/```(\w+)?\n([\s\S]*?)```/g, (_, lang, code) => {
+    return `<pre><code>${escapeHtml(code.trim())}</code></pre>`;
+  });
+  
+  // Inline code
+  text = text.replace(/`([^`]+)`/g, '<code>$1</code>');
+  
+  // Bold
+  text = text.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+  
+  // Italic/highlight
+  text = text.replace(/\*(.*?)\*/g, '<em>$1</em>');
+  
+  // Headers
+  text = text.replace(/^### (.*?)$/gm, '<h3>$1</h3>');
+  text = text.replace(/^## (.*?)$/gm, '<h3>$1</h3>');
+  
+  // Tips
+  text = text.replace(/(💡 İpucu:.*?)(\n|$)/g, '<div class="tip">$1</div>');
+  text = text.replace(/(⚠️ DİKKAT:.*?)(\n|$)/g, '<div class="tip" style="border-color:#ff4757;color:#ff6b6b">$1</div>');
+  
+  // Lists
+  text = text.replace(/^[-•] (.+)$/gm, '<li>$1</li>');
+  text = text.replace(/^(\d+)\. (.+)$/gm, '<li>$2</li>');
+  text = text.replace(/(<li>.*<\/li>)/s, '<ul>$1</ul>');
+  
+  // Newlines
+  text = text.replace(/\n\n/g, '<br><br>');
+  text = text.replace(/\n/g, '<br>');
+  
+  return text;
+}
+
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+async function callAPI(userMessage) {
+  if (isLoading) return;
+  isLoading = true;
+  document.getElementById('sendBtn').disabled = true;
+  
+  showTyping();
+  
+  const apiMessages = [
+    ...messages.slice(0, -1).map(m => ({ role: m.role, content: m.content })),
+    { role: 'user', content: userMessage }
+  ];
+
+  try {
+    const response = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: getSystemPrompt(),
+        messages: apiMessages.length > 0 ? apiMessages : [{ role: 'user', content: userMessage }]
+      })
+    });
+
+    const data = await response.json();
+    removeTyping();
+
+    if (data.error) {
+      addMessage('ai', `**Hata:** ${data.error.message}`);
+    } else {
+      const reply = data.content?.[0]?.text || "Yanıt alınamadı.";
+      addMessage('ai', reply);
+    }
+  } catch (err) {
+    removeTyping();
+    addMessage('ai', `**Bağlantı hatası:** ${err.message}`);
+  }
+
+  isLoading = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+async function sendMessage() {
+  const input = document.getElementById('userInput');
+  const text = input.value.trim();
+  if (!text || isLoading) return;
+  
+  document.getElementById('welcomeScreen')?.remove();
+  input.value = '';
+  input.style.height = 'auto';
+  
+  addMessage('user', text);
+  await callAPI(text);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 120) + 'px';
+}
+
+// Load first topic automatically
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    const firstBtn = document.querySelector('.topic-btn.active');
+    if (firstBtn) {
+      setTopic(firstBtn, 'linux_nedir');
+    }
+  }, 500);
+});
+</script>
+</body>
+</html>
